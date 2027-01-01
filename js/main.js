@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798802527';
-import {SETS,makeChest,makeKey} from './royal.js?v=1798802527';
-import './story.js?v=1798802527';
-import {SKINS} from './more.js?v=1798802527';
-import './furniture.js?v=1798802527';
-import {CHARS,become} from './chars.js?v=1798802527';
-import {setup as board} from './board.js?v=1798802527';
-import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798802527';
-import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798802527';
+import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798803957';
+import {SETS,makeChest,makeKey} from './royal.js?v=1798803957';
+import './story.js?v=1798803957';
+import {SKINS} from './more.js?v=1798803957';
+import './furniture.js?v=1798803957';
+import {CHARS,become} from './chars.js?v=1798803957';
+import {setup as board} from './board.js?v=1798803957';
+import {play,hush,warm} from './voice.js?v=1798803957';
+import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798803957';
+import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798803957';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,pick=a=>a[R()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=R()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -34,26 +35,28 @@ let ac;const snd=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudio
 const tone=(f,t=0,d=.15,type='sine',v=.18,f2)=>{const a=snd();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d)};
 const noise=(t,d,f,v)=>{const a=snd();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(R()*2-1)*(1-i/c.length)**2;const s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(a.destination);s.start(a.currentTime+t)};
 const SFX={tap:()=>tone(520,0,.08,'triangle',.12,700),coin:i=>{tone(990,i*.09,.08,'square',.05);tone(1320,i*.09+.06,.16,'square',.05)},yay:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.22,'triangle',.16)),boing:()=>tone(150,0,.28,'sine',.3,60),oink:()=>{const c=CHARS[S.ch]?.cry;if(c){c.forEach(([a,b,d,y,t=0])=>tone(a,t,d,y,y=='sine'||y=='triangle'?.2:.1,b));return}tone(170,0,.13,'sawtooth',.09,110);tone(210,.16,.16,'sawtooth',.09,120)},no:()=>tone(240,0,.22,'triangle',.16,150),step:()=>noise(0,.15,180,.7),whoosh:()=>noise(0,.25,900,.3),punch:()=>{tone(110,0,.3,'sine',.6,35);noise(0,.35,1400,.7);noise(.03,.5,6000,.25)},merge:()=>{tone(400,0,.2,'triangle',.18,900);tone(1200,.16,.25,'sine',.12)},munch:()=>[0,.22,.44].forEach(t=>noise(t,.1,2200,.45))};
-let voice=null,tts=null,sayId=0,silent=0; /* silent: 말하기가 연달아 시작되지 못한 횟수 */ const synth=window.speechSynthesis;
-let voices=[];const weak={},PHONE=/android|iphone|ipad|mobile/i.test(navigator.userAgent);
+let voice=null,tts=null,sayId=0,silent=0,deaf=0; /* silent: 말하기가 연달아 시작되지 못한 횟수 */ const synth=window.speechSynthesis;
+let voices=[];const weak={},DROID=/android/i.test(navigator.userAgent),PHONE=/android|iphone|ipad|mobile/i.test(navigator.userAgent);
 /* 목소리 순서: 소리를 자주 못 낸 목소리는 뒤로, 휴대폰에서는 기기 안의 목소리 먼저(인터넷 목소리는 느린 곳에서 낱말을 빠뜨린다) */
 const findVoice=()=>{const q=v=>-(weak[v.name]||0)*4+(PHONE&&v.localService?2:0)+(/google|유나|yuna|natural|online/i.test(v.name)?1:0);voices=(synth?.getVoices()||[]).filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>q(b)-q(a));voice=voices[0]||null};
 if(synth){findVoice();synth.addEventListener?.('voiceschanged',findVoice)}
 const cap=t=>{$('#cap').textContent=t;$('#cap').classList.toggle('on',!!t)};
 /* 말을 끊자마자 다음 말을 시키면 그 말을 통째로 빠뜨리는 휴대폰이 있어, 끊은 때를 적어 두고 조금 쉬었다 말한다 */
-let cutAt=-1e9;const hushAll=()=>{try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();cutAt=performance.now()}}catch{}try{tts?.stop?.()}catch{}};
+let cutAt=-1e9;const hushAll=()=>{hush();try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();cutAt=performance.now()}}catch{}try{tts?.stop?.()}catch{}};
 function say(text,show=1){const id=++sayId;if(show)cap(text);return new Promise(res=>{let done=0;const fin=()=>{if(done)return;done=1;if(id==sayId)setTimeout(()=>id==sayId&&cap(''),500);res(id==sayId)};
   const est=900+text.length*230,letters=(text.match(/[가-힣]/g)||[]).length;hushAll();
-  if(!synth||(!voice&&synth.getVoices().length&&tts)){if(tts)tts.speak(text,{rate:.9}).then(fin,()=>setTimeout(fin,est));else setTimeout(fin,est);return}
+  const old=()=>{if(done)return;if(id!=sayId){fin();return}if(!synth||(!voice&&synth.getVoices().length)){if(tts){tts.speak(text,{rate:.9}).then(fin,()=>setTimeout(fin,est));return}play(snd(),text,1).then(ok=>{if(!ok&&show)silent++;ok?fin():setTimeout(fin,est)});return}phone()};
+  /* 안드로이드(갤럭시)와 음성 기능이 없는 곳에서는 녹음 목소리를 먼저 쓴다. 아이폰과 컴퓨터는 휴대폰 목소리가 잘 나므로 그대로 쓴다 */
+  const rec=next=>{if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){setTimeout(fin,est);return}play(snd(),text).then(ok=>{if(ok){silent=0;fin()}else next()},next)};
   /* 소리가 안 나면(시작 못 함, 오류, 말이 안 되게 빨리 끝남) 다른 목소리와 보통 빠르기로 세 번까지 다시 말한다 */
-  let n=0;const tried=[];const go=()=>{if(done)return;if(id!=sayId){fin();return}const my=++n,v=my<3?voices.find(x=>!tried.includes(x.name))||(my==1?voice:null):null,u=new SpeechSynthesisUtterance(text);let t0=0,over=0;u.lang='ko-KR';if(v){u.voice=v;tried.push(v.name)}if(my==1){u.rate=.88;u.pitch=1.15}
-    const bad=()=>{if(over)return;over=1;clearTimeout(w);if(done||id!=sayId){fin();return}if(!navigator.userActivation||navigator.userActivation.hasBeenActive){if(v){weak[v.name]=(weak[v.name]||0)+1;findVoice()}if(my<3){hushAll();setTimeout(go,120);return}silent++}setTimeout(fin,est)};
+  let n=0;const tried=[];const phone=()=>{const gap=90-(performance.now()-cutAt);gap>0?setTimeout(go,gap):go()},go=()=>{if(done)return;if(id!=sayId){fin();return}const my=++n,v=my<3?voices.find(x=>!tried.includes(x.name))||(my==1?voice:null):null,u=new SpeechSynthesisUtterance(text);let t0=0,over=0;u.lang='ko-KR';if(v){u.voice=v;tried.push(v.name)}if(my==1){u.rate=.88;u.pitch=1.15}
+    const bad=()=>{if(over)return;over=1;clearTimeout(w);if(done||id!=sayId){fin();return}if(!navigator.userActivation||navigator.userActivation.hasBeenActive){if(v){weak[v.name]=(weak[v.name]||0)+1;findVoice()}if(my<3){hushAll();const again=()=>setTimeout(go,120);if(my==1){deaf++;rec(again)}else again();return}silent++}setTimeout(fin,est)};
     const w=setTimeout(bad,my==1?1600:1300);
     u.onstart=()=>{clearTimeout(w);t0=performance.now();setTimeout(()=>{if(!over){over=1;fin()}},est*1.7+2000)};
     u.onend=()=>{if(over)return;if(letters&&(!t0||performance.now()-t0<letters*(window.__quick??40))){bad();return}over=1;clearTimeout(w);silent=0;fin()};
     u.onerror=e=>{if(/interrupted|canceled/.test(e?.error||'')&&id!=sayId){over=1;clearTimeout(w);fin()}else bad()};
     window.__u=u;try{synth.resume?.();synth.speak(u)}catch{bad()}};
-  const gap=90-(performance.now()-cutAt);gap>0?setTimeout(go,gap):go()})}
+  if(DROID||deaf>1||!synth||(!voice&&synth.getVoices().length))rec(old);else old()})}
 async function lines(a,on){const my=screenId;for(let i=0;i<a.length;i++){if(my!=screenId)return false;on?.(i);if(!await say(a[i])||my!=screenId)return false;await wait(150)}return true}
 let guideText=[],pending=false;
 const guide=(a,on)=>{guideText=a;pending=!navigator.userActivation?.hasBeenActive;return lines(a,on)};
@@ -180,7 +183,7 @@ async function next(){const L=cur().L;Q.q=(Q.q||0)+1;const known=L.filter(l=>m(l
     await Promise.all([say(meet(t)),wait(a?3300:0)]);await wait(500);if(my!=screenId)return;S.seen['i'+t]=1;clearTiles();await wait(350);if(my!=screenId)return}
   deal(set,0,!easy);return reask()}
 const readQ=()=>Q.mode=='f'&&(Q.way=='readn'||Q.way=='reads');
-function clearQ(){Q.on=0;Q.show=!synth&&!tts||silent>1;const box=$('#cards');clearTiles();box.replaceChildren();return box}
+function clearQ(){Q.on=0;Q.show=silent>1;const box=$('#cards');clearTiles();box.replaceChildren();return box}
 const colsQ=()=>Q.w2?(H<=480&&W>H?4:2):0;
 function fitQ(){const box=$('#cards');if(!readQ()){fitCards(box,Q.n,colsQ());return}const a=box.getBoundingClientRect(),c=a.width>a.height*1.9?4:3,w=Math.min((a.width-14*(c-1))/c,c==4?a.height:(a.height-14)/2,170);box.style.setProperty('--w',Math.floor(w)+'px');box.style.setProperty('--c',c);box.firstChild.style.gridColumn=c==4?'auto':'1/-1'}
 function deal(set,word,look){const box=$('#cards'),read=!word&&readQ();Q.sel=null;Q.big=null;if(!set.includes(Q.l))set[0]=Q.l; /* 정답 카드는 반드시 있다 */ Q.n=set.length;Q.on=1;ask();Q.w2=word;if(read)box.append(el('div'));fitQ();
@@ -474,5 +477,5 @@ async function arrive(){if(!S.t){try{const o=JSON.parse(await kept());if(good(o)
   for(const k of Object.keys(ITEMS))if(!ITEMS[k].gift||S.own[k])queue.push(()=>itemPic(k));for(const l of[...CON,...VOW])queue.push(()=>wordPic(l));
   for(const f of FONTS.slice(1,4))document.fonts.load(`bold 40px "${f}"`,REVIEW.L.join('')).catch(()=>{}); /* 다른 글꼴은 준비되면 쓴다 */
   synced=cloud();window.claude?.use('tts').then(t=>tts=t).catch(()=>{});
-  requestAnimationFrame(t=>{last=t;frame(t);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),450);go('start')})})();
+  requestAnimationFrame(t=>{last=t;frame(t);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),450);go('start');if(DROID||!synth)setTimeout(()=>warm('안녕! 딩동댕! 골드 20개야. '+speak(cur().L[0])),1500)})})();
 if(location.hostname=='localhost')window.dbg={say,mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},get S(){return S},Q,go,earn,punch,homeCam,tiles,save,STAGES,get sel(){return sel},live,place};
