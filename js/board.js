@@ -1,6 +1,6 @@
 /* 개선사항 게시판: 로그인 없이 누구나 쓰고 읽는 댓글과 답글. 글은 Firestore의 posts에 {x 내용, n 별명, re 답글을 단 글의 id, t 서버 시각}으로 쌓인다.
    글의 id는 쓴 사람의 기기에만 남는 열쇠 k의 SHA-256이다. 지울 때 k를 함께 보내면 규칙이 맞춰 보고 내용을 비우게 해 준다(지운 글은 x가 빈 채로 남는다). 고치기는 없다. */
-import {FIREBASE} from './config.js?v=1798801679';
+import {FIREBASE} from './config.js?v=1798802527';
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
 const MAX=500,GAP=10000,SEEN='hangul-board-seen',MINE='hangul-board-mine',KEYS='hangul-board-keys',get=k=>{try{return localStorage.getItem(k)||''}catch{return''}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const base=FIREBASE.host||'https://firestore.googleapis.com',root=`projects/${FIREBASE.projectId}/databases/(default)/documents`;

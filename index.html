@@ -46,6 +46,7 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 #tool{position:fixed;display:none;gap:10px;z-index:5;transform:translate(-50%,0)}#tool.on{display:flex}#tWash{font-size:21px;white-space:nowrap;padding-inline:14px}#tWash img{width:44px;height:44px}
 /* 부모님 */
 #pd{text-align:left;font-size:17px;width:min(640px,94vw)}#pd h2{font-size:28px}#pd table{border-collapse:collapse;width:100%;font-size:16px}#pd td,#pd th{padding:4px 8px;text-align:right;border-bottom:1px solid var(--edge);font-weight:400}#pd td:first-child,#pd th:first-child{text-align:left;font-size:20px}#pd .t{max-height:34dvh;overflow:auto;touch-action:pan-y}#pd label{display:flex;gap:10px;align-items:center;margin:10px 0}#pd select{font:inherit;padding:8px;border-radius:12px;border:2px solid var(--edge);background:#fff;color:inherit;max-width:100%}#pd p{margin:6px 0}#pd .btn{font-size:18px;min-height:48px}
+#out{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#a9dcef;text-align:center;word-break:keep-all}#out[hidden],#out small[hidden]{display:none}#out b{font-size:28px}#out p{margin:0;font-size:20px;line-height:1.5;max-width:22em}#out small{font-size:16px;line-height:1.5;max-width:24em}#out button{font:inherit;border:0;cursor:pointer}#out .go{font-size:24px;min-height:60px;padding:10px 30px;border-radius:30px;background:#c8402f;color:#fff;box-shadow:0 5px 0 #8f2a1e}#out .stay{font-size:17px;min-height:44px;padding:6px 16px;background:none;color:#3b2a1a;text-decoration:underline}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#a9dcef;z-index:20;font-size:28px;transition:opacity .4s}#load i{display:block;width:240px;height:22px;border-radius:12px;background:#fff3dc;box-shadow:inset 0 3px 4px #b98f5b;overflow:hidden}#load i:before{content:"";display:block;height:100%;width:var(--p,8%);background:var(--red);border-radius:12px;transition:width .3s}
 @media(orientation:portrait){#play,#lesson,#write{grid-template:minmax(0,.8fr) minmax(0,1.2fr)/minmax(0,1fr)}#shop{grid-template:auto minmax(0,1fr)/1fr}#shop .stage{display:none}#ask{min-height:84px}#ask b{font-size:60px}#ask span{font-size:28px}}
 @media(max-width:480px){.menu .btn{min-width:0;font-size:20px;padding-inline:14px}.menu .big{font-size:30px;width:100%}#ask{gap:8px;padding-right:14px}#ask img{width:48px}#goods{grid-template-columns:repeat(2,minmax(0,1fr))}.ic{width:54px;height:54px}#gold{font-size:24px}#gold img{width:38px;height:38px}}
@@ -80,6 +81,7 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 </style></head>
 <body data-s="start">
 <canvas id="c" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+<div id="out" role="dialog" aria-label="브라우저로 열기" hidden><b>브라우저로 열어 주세요</b><p></p><button class="go">브라우저로 열기</button><small hidden>안 열리면 화면 구석의 점 세 개(⋮)나 공유 단추를 누르고 "다른 브라우저로 열기"를 골라 주세요.</small><button class="stay">소리 없이 여기서 하기</button></div>
 <div id="load" role="status">돼지가 준비하고 있어요<i></i></div>
 <div id="hud"><button class="btn b ic" data-in id="back" aria-label="처음으로"><img data-i="back" alt=""></button><button class="btn o ic" id="again" aria-label="다시 듣기"><img data-i="say" alt=""></button>
 <div id="gold" class="clay"><img data-i="coin" alt="골드"><span id="gn">0</span></div></div>
@@ -101,5 +103,5 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 <dialog id="who" class="clay" aria-label="캐릭터 고르기"></dialog>
 <dialog id="mailD" class="clay" aria-label="개선사항 게시판"></dialog>
 <dialog id="pin" class="clay" aria-label="부모님 비밀번호"></dialog>
-<script type="module" src="js/main.js?v=1798801679"></script>
+<script type="module" src="js/main.js?v=1798802527"></script>
 </body></html>

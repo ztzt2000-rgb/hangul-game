@@ -1,6 +1,6 @@
 // 집에 놓을 가구 (바닥 y=0, 앞면 +z). tab: 가게에서 보일 칸, k: 집에서 놓이는 방식(room 바닥 · wall 벽 · yard 마당)
 import * as THREE from 'three';
-import {V,ITEMS,mat,mesh,grp,heart,at,box,ball,lathe,cyl,tube,ring} from './models.js?v=1798801679';
+import {V,ITEMS,mat,mesh,grp,heart,at,box,ball,lathe,cyl,tube,ring} from './models.js?v=1798802527';
 const W=0xc58a52,W2=0x8f5a30,CR=0xfffaf0,GOLD=0xf5b51f,PK=0xff8fb8,gold={metalness:.7,roughness:.25},steel={metalness:.6,roughness:.22},glow=c=>({emissive:c,emissiveIntensity:.8}),glass={transparent:true,opacity:.45,roughness:.05};
 const cone=(r,h,c,x,y,z,o)=>mesh(new THREE.ConeGeometry(r,h,28),c,x,y+h/2,z,o),legs=(w,d,h,c,r=.06)=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>cyl(r,r*.75,h,c,a*w,h/2,b*d));
 const knob=(x,y,z,c=GOLD)=>ball(.05,c,x,y,z,null,gold),lift=(g,x,y,z)=>{g.position.set(x,y,z);return g},laid=(m,s)=>at(m,Math.PI/2,0,0,s); // 앞을 보는 원판

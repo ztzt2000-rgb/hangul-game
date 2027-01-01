@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798801679';
-import {SETS,makeChest,makeKey} from './royal.js?v=1798801679';
-import './story.js?v=1798801679';
-import {SKINS} from './more.js?v=1798801679';
-import './furniture.js?v=1798801679';
-import {CHARS,become} from './chars.js?v=1798801679';
-import {setup as board} from './board.js?v=1798801679';
-import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798801679';
+import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798802527';
+import {SETS,makeChest,makeKey} from './royal.js?v=1798802527';
+import './story.js?v=1798802527';
+import {SKINS} from './more.js?v=1798802527';
+import './furniture.js?v=1798802527';
+import {CHARS,become} from './chars.js?v=1798802527';
+import {setup as board} from './board.js?v=1798802527';
+import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798802527';
+import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798802527';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,pick=a=>a[R()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=R()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -22,7 +23,7 @@ let S=fresh(),ref=null,saving=0,dirty=0;
 const stash=o=>{try{localStorage.setItem(KEY+'-before-reset',JSON.stringify(o))}catch{}};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(good(o)){if((o.ep||0)>=S.ep)S={...fresh(),...up(o)};else{stash(o);localStorage.removeItem(KEY)}}}catch{}
 const push=async()=>{if(!ref||saving)return;saving=1;while(dirty){dirty=0;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch{break}await wait(1500)}saving=0};
-const save=()=>{S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}dirty=1;push()};
+const save=()=>{S.t=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(KEY,j)}catch{}keep(j);dirty=1;push()};
 let synced=null;async function cloud(){try{const db=await window.claude?.use('db'),u=await window.claude?.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;
   const r=db.collection('data/users/'+id).doc('game'),s=await r.get();if(s.metadata?.fromCache)return;
   if(s.exists){const o=JSON.parse(JSON.stringify(s.data()));const a=o?.ep||0;if(good(o)&&a==S.ep){if(o.pin)S.pin=o.pin;else o.pin=S.pin} /* 같은 회차면 어느 쪽 기록이 이기든 비밀번호를 남긴다. 처음부터 다시 한 뒤에는 옛 비밀번호도 되살리지 않는다 */ if(good(o)&&a<S.ep){if(o.earned)stash(o);S.t||=Date.now()}else if(good(o)&&(a>S.ep||o.earned>S.earned||(o.earned==S.earned&&o.t>S.t))){S={...fresh(),...up(o)};try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}refresh()}}
@@ -34,13 +35,25 @@ const tone=(f,t=0,d=.15,type='sine',v=.18,f2)=>{const a=snd();if(!a)return;const
 const noise=(t,d,f,v)=>{const a=snd();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(R()*2-1)*(1-i/c.length)**2;const s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(a.destination);s.start(a.currentTime+t)};
 const SFX={tap:()=>tone(520,0,.08,'triangle',.12,700),coin:i=>{tone(990,i*.09,.08,'square',.05);tone(1320,i*.09+.06,.16,'square',.05)},yay:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.22,'triangle',.16)),boing:()=>tone(150,0,.28,'sine',.3,60),oink:()=>{const c=CHARS[S.ch]?.cry;if(c){c.forEach(([a,b,d,y,t=0])=>tone(a,t,d,y,y=='sine'||y=='triangle'?.2:.1,b));return}tone(170,0,.13,'sawtooth',.09,110);tone(210,.16,.16,'sawtooth',.09,120)},no:()=>tone(240,0,.22,'triangle',.16,150),step:()=>noise(0,.15,180,.7),whoosh:()=>noise(0,.25,900,.3),punch:()=>{tone(110,0,.3,'sine',.6,35);noise(0,.35,1400,.7);noise(.03,.5,6000,.25)},merge:()=>{tone(400,0,.2,'triangle',.18,900);tone(1200,.16,.25,'sine',.12)},munch:()=>[0,.22,.44].forEach(t=>noise(t,.1,2200,.45))};
 let voice=null,tts=null,sayId=0,silent=0; /* silent: 말하기가 연달아 시작되지 못한 횟수 */ const synth=window.speechSynthesis;
-const findVoice=()=>{const v=synth?.getVoices()||[];voice=v.filter(x=>/^ko/i.test(x.lang)).sort((a,b)=>/google|유나|yuna|natural|online/i.test(b.name)-/google|유나|yuna|natural|online/i.test(a.name))[0]||null};
+let voices=[];const weak={},PHONE=/android|iphone|ipad|mobile/i.test(navigator.userAgent);
+/* 목소리 순서: 소리를 자주 못 낸 목소리는 뒤로, 휴대폰에서는 기기 안의 목소리 먼저(인터넷 목소리는 느린 곳에서 낱말을 빠뜨린다) */
+const findVoice=()=>{const q=v=>-(weak[v.name]||0)*4+(PHONE&&v.localService?2:0)+(/google|유나|yuna|natural|online/i.test(v.name)?1:0);voices=(synth?.getVoices()||[]).filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>q(b)-q(a));voice=voices[0]||null};
 if(synth){findVoice();synth.addEventListener?.('voiceschanged',findVoice)}
 const cap=t=>{$('#cap').textContent=t;$('#cap').classList.toggle('on',!!t)};
+/* 말을 끊자마자 다음 말을 시키면 그 말을 통째로 빠뜨리는 휴대폰이 있어, 끊은 때를 적어 두고 조금 쉬었다 말한다 */
+let cutAt=-1e9;const hushAll=()=>{try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();cutAt=performance.now()}}catch{}try{tts?.stop?.()}catch{}};
 function say(text,show=1){const id=++sayId;if(show)cap(text);return new Promise(res=>{let done=0;const fin=()=>{if(done)return;done=1;if(id==sayId)setTimeout(()=>id==sayId&&cap(''),500);res(id==sayId)};
-  const est=900+text.length*230;try{synth?.cancel()}catch{}tts?.stop?.();
-  if(synth&&(voice||!synth.getVoices().length||!tts)){const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';if(voice)u.voice=voice;u.rate=.88;u.pitch=1.15;let begun=0;u.onstart=()=>{begun=1;silent=0};u.onend=fin;u.onerror=()=>setTimeout(fin,begun?0:est);window.__u=u;synth.speak(u);setTimeout(()=>{if(begun||done||id!=sayId)return;silent++;setTimeout(fin,est)},1500);setTimeout(fin,est*1.7+2000)}
-  else if(tts){tts.speak(text,{rate:.9}).then(fin,()=>setTimeout(fin,est))}else setTimeout(fin,est)})}
+  const est=900+text.length*230,letters=(text.match(/[가-힣]/g)||[]).length;hushAll();
+  if(!synth||(!voice&&synth.getVoices().length&&tts)){if(tts)tts.speak(text,{rate:.9}).then(fin,()=>setTimeout(fin,est));else setTimeout(fin,est);return}
+  /* 소리가 안 나면(시작 못 함, 오류, 말이 안 되게 빨리 끝남) 다른 목소리와 보통 빠르기로 세 번까지 다시 말한다 */
+  let n=0;const tried=[];const go=()=>{if(done)return;if(id!=sayId){fin();return}const my=++n,v=my<3?voices.find(x=>!tried.includes(x.name))||(my==1?voice:null):null,u=new SpeechSynthesisUtterance(text);let t0=0,over=0;u.lang='ko-KR';if(v){u.voice=v;tried.push(v.name)}if(my==1){u.rate=.88;u.pitch=1.15}
+    const bad=()=>{if(over)return;over=1;clearTimeout(w);if(done||id!=sayId){fin();return}if(!navigator.userActivation||navigator.userActivation.hasBeenActive){if(v){weak[v.name]=(weak[v.name]||0)+1;findVoice()}if(my<3){hushAll();setTimeout(go,120);return}silent++}setTimeout(fin,est)};
+    const w=setTimeout(bad,my==1?1600:1300);
+    u.onstart=()=>{clearTimeout(w);t0=performance.now();setTimeout(()=>{if(!over){over=1;fin()}},est*1.7+2000)};
+    u.onend=()=>{if(over)return;if(letters&&(!t0||performance.now()-t0<letters*(window.__quick??40))){bad();return}over=1;clearTimeout(w);silent=0;fin()};
+    u.onerror=e=>{if(/interrupted|canceled/.test(e?.error||'')&&id!=sayId){over=1;clearTimeout(w);fin()}else bad()};
+    window.__u=u;try{synth.resume?.();synth.speak(u)}catch{bad()}};
+  const gap=90-(performance.now()-cutAt);gap>0?setTimeout(go,gap):go()})}
 async function lines(a,on){const my=screenId;for(let i=0;i<a.length;i++){if(my!=screenId)return false;on?.(i);if(!await say(a[i])||my!=screenId)return false;await wait(150)}return true}
 let guideText=[],pending=false;
 const guide=(a,on)=>{guideText=a;pending=!navigator.userActivation?.hasBeenActive;return lines(a,on)};
@@ -200,7 +213,7 @@ async function tap(t){if(!Q.on||t.dead)return;const my=screenId,w=Q.mode=='w',c=
       if(s%2&&n+1>S.got){S.got=n+1;await toChest(my,`우와! ${nx} 어? 저게 뭐지?`);return}if(!(s%2))earn(rw()*5,W/2,H/2);pig.do('happy');hearts(30);await say(`우와! ${s%2?'':`선물로 골드 ${rw()*5}개! `}${nx}`);if(my!=screenId)return}
     next()}
   else{Q.miss++;t.shake=1;SFX.no();if(Q.miss<3){Q.on=0;setTimeout(()=>{if(my==screenId)Q.on=1},350);pig.do('no');Q.b=Q.miss;SFX.step();const b=Q.miss==2?'황소가 온다! ':'',h=(!w&&readQ()?`${Q.way=='readn'?`${iya(name(t.l))}? 아니야.`:`${sound(t.l)}? 아니야.`} `:w?`${t.l}에는 ${has(t.l,Q.w)} 없어. `:tell(t.l)+' ')+b;if(readQ()){Q.sel=null;Q.t.forEach(x=>x.face('say'));say(h+'다시 들어 보고 골라 봐!');return}say(h+(w?wordAsk(Q.w):Q.way=='find'?`${eul(name(Q.l))} 다시 찾아봐! ${sound(Q.l)}!`:'다시! '+question(Q.way,Q.l,Q.fw)),Q.show);if(!Q.show)cap((w?`${t.l}! 여기에는 없어. `:tell(t.l)+' ')+b+'다시 듣고 찾아봐!')}
-    else if(Q.miss==3){Q.on=0;if(!w)S.stat[Q.l]??={ok:0,no:0,m:0};cap('');sayId++;try{synth?.cancel()}catch{}await punch();if(my!=screenId)return;Q.b=0;Q.on=1;const a=Q.t.find(x=>x.l==Q.l);a.glow=1;Q.sel=readQ()?a:null;say(`괜찮아! 반짝이는 카드가 ${iya(readQ()?voiceOf(Q.l):name(Q.l))}. 눌러 봐!`)}}}
+    else if(Q.miss==3){Q.on=0;if(!w)S.stat[Q.l]??={ok:0,no:0,m:0};cap('');sayId++;hushAll();await punch();if(my!=screenId)return;Q.b=0;Q.on=1;const a=Q.t.find(x=>x.l==Q.l);a.glow=1;Q.sel=readQ()?a:null;say(`괜찮아! 반짝이는 카드가 ${iya(readQ()?voiceOf(Q.l):name(Q.l))}. 눌러 봐!`)}}}
 const WRULES=['단어 찾기야! 내가 말하는 자음이나 모음, 받침이 들어 있는 단어를 찾아서 눌러!','열 문제를 모두 한 번에 맞히면 보물상자를 줄게. 시작!'];
 const me=()=>(CHARS[S.ch]||CHARS.pig).n;
 const RULES=()=>[`안녕! 나는 ${iya(me())}. 글자 찾기 규칙을 알려 줄게.`,'내가 하는 말을 잘 듣고, 맞는 카드를 눌러! 스피커를 누르면 다시 들려줄게.','맞히면 내가 뱃살을 출렁출렁, 하트를 날리고 골드를 줄게!','세 번 틀리면 황소가 나타나서 권투 장갑으로 쾅!','골드를 모으면 가게에서 간식이랑 물건을 사서, 우리 집을 꾸밀 수 있어. 시작!'];
@@ -289,7 +302,7 @@ for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>{if(Tr)Tr.
 function trTick(dt){const o=Tr;o.t+=dt;o.idle+=dt;if(o.home&&o.st!='turn'&&!o.drag)o.key.position.lerp(V(KEY0.x,KEY0.y+Math.sin(o.t*2.6)*.1,KEY0.z),Math.min(1,dt*9));if(o.home&&o.st!='turn')o.key.rotation.z=Math.sin(o.t*2)*.12;
   o.shake=(o.shake||0)*Math.exp(-5*dt);const w=o.st=='tap'?Math.max(0,Math.sin(o.t*3.4))**8*.35:0;o.c.lock.rotation.z=Math.sin(o.t*40)*o.shake*.3;if(o.st)o.c.g.rotation.z=Math.sin(o.t*42)*(w+o.shake*.4)*.06;
   if(o.it)o.it.rotation.y=Math.sin(o.t*2.2)*.5;if(HINT[o.st]&&!o.drag&&o.idle>9){o.idle=0;say(HINT[o.st])}}
-async function unlock(o){o.st='turn';o.drag=null;sayId++;cap('');try{synth?.cancel()}catch{}const k=o.key,a=k.position.clone(),b=V(LOCK.x,LOCK.y,LOCK.z+.95),z=k.rotation.z,i=k.children[0];SFX.tap();await anim(.35,p=>{k.position.lerpVectors(a,b,p);i.rotation.x=p*Math.PI/2;k.rotation.z=z*(1-p)});if(Tr!=o)return;
+async function unlock(o){o.st='turn';o.drag=null;sayId++;cap('');hushAll();const k=o.key,a=k.position.clone(),b=V(LOCK.x,LOCK.y,LOCK.z+.95),z=k.rotation.z,i=k.children[0];SFX.tap();await anim(.35,p=>{k.position.lerpVectors(a,b,p);i.rotation.x=p*Math.PI/2;k.rotation.z=z*(1-p)});if(Tr!=o)return;
   await anim(.15,p=>k.position.z=b.z-p*.25);if(Tr!=o)return;tone(900,0,.05,'square',.08);await anim(.45,p=>k.rotation.z=-p*Math.PI/2);if(Tr!=o)return;noise(0,.08,5000,.6);tone(1500,.02,.2,'triangle',.18,2200);
   await anim(.25,p=>o.c.sh.position.y=.2+p*.2);if(Tr!=o)return;const L=o.c.lock,y=L.position.y,r=k.position.clone();await anim(.5,p=>{const d=p*p*1.5;L.position.y=y-d;L.position.z=1.05+p*.7;k.position.set(r.x+p*.2,r.y-d,r.z+p*.5);k.scale.setScalar(1-p+.001);L.scale.setScalar(1-p*.999)});if(Tr!=o)return;k.visible=L.visible=false;SFX.step();sparkle(12);pig.do('happy');
   o.st='tap';o.idle=0;guideText=[HINT.tap];say('철컥! 자물쇠가 풀렸다! '+HINT.tap)}
@@ -387,7 +400,7 @@ async function swap(k){const my=screenId;setCh(k);SFX.whoosh();await dressUp();i
 
 /* ── 화면 전환 ── */
 const GUIDE={start:['안녕! 글자 찾기를 누르면 시작이야. 나를 누르면 다른 친구로 바꿀 수 있어!'],shop:['여기는 가게야. 모은 골드로 간식이랑 물건을 살 수 있어. 갖고 싶은 걸 눌러 봐!'],home:['여기는 우리 집이야. 아래에 있는 물건을 누르면 집에 놓을 수 있어. 옆으로 밀면 침실이랑 마당도 있어!']};
-async function go(s){if(s=='words'){Q.mode='w';s='play'}else if(s=='play')Q.mode='f';if(washing){washing=0;pig.wear(S.wear)}locks();screen=s;const my=++screenId;sayId++;try{synth?.cancel()}catch{}cap('');document.body.dataset.s=s;document.body.classList.toggle('wm',s=='play'&&Q.mode=='w');clearTiles();parts.splice(0).forEach(p=>scene.remove(p.o));Q.on=0;Q.b=0;mk.busy=0;$('#cards').replaceChildren();$('#word').classList.remove('on');Wr.on=0;unchest();pig.g.rotation.z=0;pig.look(S.care);select(null);$$('dialog[open]').forEach(d=>d.close());
+async function go(s){if(s=='words'){Q.mode='w';s='play'}else if(s=='play')Q.mode='f';if(washing){washing=0;pig.wear(S.wear)}locks();screen=s;const my=++screenId;sayId++;hushAll();cap('');document.body.dataset.s=s;document.body.classList.toggle('wm',s=='play'&&Q.mode=='w');clearTiles();parts.splice(0).forEach(p=>scene.remove(p.o));Q.on=0;Q.b=0;mk.busy=0;$('#cards').replaceChildren();$('#word').classList.remove('on');Wr.on=0;unchest();pig.g.rotation.z=0;pig.look(S.care);select(null);$$('dialog[open]').forEach(d=>d.close());
   const h=s=='home';house.visible=h;stageG.visible=!h;out.position.set(h?9:0,0,0);place.pig.set(h?homeCam.tx:0,0,h?1.4:0);pig.g.scale.setScalar(h?.56:1);pig.g.rotation.y=0;pig.do('');if(snack){house.remove(snack.g);snack=null}walk={x:homeCam.tx,z:1.4,w:2};showGold();
   if(!bullBusy)place.bull.copy(bullAt(0));
   if(s=='play'&&S.box){trTry=0;go('treasure')}else if(s=='treasure')treasure();else if(s=='play'){dots();const wm=Q.mode=='w';if(wm?!S.seen.wr:!S.seen.rules){$('#lvl').hidden=true;$('#ask b').textContent='';$('#ask span').textContent='잘 들어 봐';if(!await(wm?guide(WRULES,()=>pig.do('talk')):rules())||my!=screenId)return;S.seen[wm?'wr':'rules']=1;save()}else{guideText=wm?WRULES:RULES()}wm?nextW():next()}
@@ -433,7 +446,7 @@ const parents=()=>{const d=$('#pd');d.replaceChildren();const h=el('h2','','부�
   const zn=el('p','','"처음부터 다시"는 글자 기록, 골드, 산 물건, 꾸민 집, 비밀번호를 모두 지웁니다.');const g=el('button','btn g','보물상자 미리 보기'),pk=el('label','','미리 볼 보물상자'),ps=el('select');ps.id='pks';SETS.forEach((s,i)=>{const o=el('option');o.value=i;o.textContent=`${i+1}번째  ${s.n} 세트${S.own[s.k[0]]?' (받음)':''}`;ps.append(o)});ps.value=(trN+1)%SETS.length;pk.append(ps);g.onclick=()=>{trTry=1;trN=+ps.value;go('treasure')};const cp=el('button','btn o','비밀번호 바꾸기');cp.onclick=()=>{d.close();askPin('new',parents)};r.append(c,g,cp,z,x);d.append(h,lb,wl,wn,pk,v,t,zn,r,mover(d));d.showModal()};
 
 /* ── 개선사항 게시판 ── */
-board({dialog:$('#mailD'),button:$('#mail'),badge:$('#mailN'),moved:$('#moved'),icon,say,SFX,hush:()=>{sayId++;try{synth?.cancel()}catch{}tts?.stop?.();cap('')}});
+board({dialog:$('#mailD'),button:$('#mail'),badge:$('#mailN'),moved:$('#moved'),icon,say,SFX,hush:()=>{sayId++;hushAll();cap('')}});
 
 /* ── 돌리기 ── */
 let last=0,slow=0,fr=0;const queue=[];
@@ -450,11 +463,16 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
   for(let i=coins.length;i--;){const c=coins[i];c.t+=dt*1.15;if(c.t<0)continue;const p=Math.min(1,c.t),e=p*p*(3-2*p);c.o.position.set(c.x0+(c.x1-c.x0)*e,-(c.y0+(c.y1-c.y0)*e-Math.sin(p*Math.PI)*70),260);c.o.scale.setScalar(44*Math.min(1,p*8)*(1-p*.35));c.o.rotation.y+=dt*9;if(p==1){over.remove(c.o);coins.splice(i,1)}}
   r3.clear();r3.render(scene,cam);r3.clearDepth();r3.render(over,ocam);drawFx(dt)}
 
-(async()=>{const bar=p=>$('#load i').style.setProperty('--p',p+'%');bar(20);
+/* 카톡에서 실어 온 기록은 여기 기록이 아직 없을 때만 받는다. 하던 기록을 덮어쓰지 않는다 */
+const played=()=>S.earned||S.stage||S.cnt||S.gold||S.put.length;
+async function arrive(){if(!S.t){try{const o=JSON.parse(await kept());if(good(o)&&(o.ep||0)>=S.ep&&!S.t){S={...fresh(),...up(o)};save()}}catch{}}else keep(JSON.stringify(S));
+  const c=fromHash(location.hash);if(c){history.replaceState(null,'',location.pathname+location.search);if(!played())try{const o=await unpack(c);if((o.ep||0)>=S.ep){S={...fresh(),...up(o)};save()}}catch{}}
+  if(played())navigator.storage?.persist?.().catch(()=>{});if(inApp)leave(()=>played()?pack():'')}
+(async()=>{await arrive();const bar=p=>$('#load i').style.setProperty('--p',p+'%');bar(20);
   try{await Promise.all([loadAll(),Promise.race([document.fonts.load('40px Jua',[...REVIEW.L,...WL.map(w=>w[0])].join('')),wait(5000)]).catch(()=>{})])}catch(e){$('#load').firstChild.textContent='그림을 불러오지 못했어요. 새로고침해 주세요.';return}
   bar(75);pig=new Pig();bull=new Bull();pig.onLand=()=>SFX.boing();pig.ch='pig';scene.add(pig.g,bull.g);await Promise.race([dressUp(),wait(8000)]);size();icons();bar(95);
   for(const k of Object.keys(ITEMS))if(!ITEMS[k].gift||S.own[k])queue.push(()=>itemPic(k));for(const l of[...CON,...VOW])queue.push(()=>wordPic(l));
   for(const f of FONTS.slice(1,4))document.fonts.load(`bold 40px "${f}"`,REVIEW.L.join('')).catch(()=>{}); /* 다른 글꼴은 준비되면 쓴다 */
   synced=cloud();window.claude?.use('tts').then(t=>tts=t).catch(()=>{});
   requestAnimationFrame(t=>{last=t;frame(t);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),450);go('start')})})();
-if(location.hostname=='localhost')window.dbg={mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},get S(){return S},Q,go,earn,punch,homeCam,tiles,save,STAGES,get sel(){return sel},live,place};
+if(location.hostname=='localhost')window.dbg={say,mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},get S(){return S},Q,go,earn,punch,homeCam,tiles,save,STAGES,get sel(){return sel},live,place};
