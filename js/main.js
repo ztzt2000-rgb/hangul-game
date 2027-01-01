@@ -5,7 +5,7 @@ import './story.js';
 import {SKINS} from './more.js';
 import './furniture.js';
 import {CHARS,become} from './chars.js';
-import {setup as board} from './board.js';
+import {setup as board} from './board.js?v=1798800803';
 import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,pick=a=>a[R()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=R()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -433,7 +433,7 @@ const parents=()=>{const d=$('#pd');d.replaceChildren();const h=el('h2','','부�
   const zn=el('p','','"처음부터 다시"는 글자 기록, 골드, 산 물건, 꾸민 집, 비밀번호를 모두 지웁니다.');const g=el('button','btn g','보물상자 미리 보기'),pk=el('label','','미리 볼 보물상자'),ps=el('select');ps.id='pks';SETS.forEach((s,i)=>{const o=el('option');o.value=i;o.textContent=`${i+1}번째  ${s.n} 세트${S.own[s.k[0]]?' (받음)':''}`;ps.append(o)});ps.value=(trN+1)%SETS.length;pk.append(ps);g.onclick=()=>{trTry=1;trN=+ps.value;go('treasure')};const cp=el('button','btn o','비밀번호 바꾸기');cp.onclick=()=>{d.close();askPin('new',parents)};r.append(c,g,cp,z,x);d.append(h,lb,wl,wn,pk,v,t,zn,r,mover(d));d.showModal()};
 
 /* ── 개선사항 게시판 ── */
-board({dialog:$('#mailD'),button:$('#mail'),badge:$('#mailN'),moved:$('#moved'),say,SFX,hush:()=>{sayId++;try{synth?.cancel()}catch{}tts?.stop?.();cap('')}});
+board({dialog:$('#mailD'),button:$('#mail'),badge:$('#mailN'),moved:$('#moved'),icon,say,SFX,hush:()=>{sayId++;try{synth?.cancel()}catch{}tts?.stop?.();cap('')}});
 
 /* ── 돌리기 ── */
 let last=0,slow=0,fr=0;const queue=[];
