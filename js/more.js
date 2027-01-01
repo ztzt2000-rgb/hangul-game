@@ -1,7 +1,7 @@
 // 15번째 보물상자부터 나오는 옷 세트 34개. story.js와 같은 방식: 돼지 좌표로 만들고 [물건, 붙일 곳(hop 또는 팔 번호)]을 돌려준다
 import * as THREE from 'three';
-import {ITEMS,CLOTH,CUT,SLEEVE,mesh,grp,heart,at,box,ball,lathe,cyl,tube,ring} from './models.js?v=1798803957';
-import {SETS,R,HIDE,cloth,hop,held,shoes,sheet,cape,skin,gem,twinkle,chain,gold,GOLD} from './royal.js?v=1798803957';
+import {ITEMS,CLOTH,CUT,SLEEVE,mesh,grp,heart,at,box,ball,lathe,cyl,tube,ring} from './models.js?v=1798804249';
+import {SETS,R,HIDE,cloth,hop,held,shoes,sheet,cape,skin,gem,twinkle,chain,gold,GOLD} from './royal.js?v=1798804249';
 const S2=[-1,1],PI=Math.PI,TAU=PI*2,fz={roughness:1},st={metalness:.75,roughness:.2},glow=(c,i=.8)=>({emissive:c,emissiveIntensity:i});
 const cone=(r,h,c,x,y,z,rx=0,rz=0,o)=>{const g=new THREE.ConeGeometry(r,h,20);g.translate(0,h/2,0);return at(mesh(g,c,x,y,z,o),rx,0,rz)};
 const flat=(pts,d,c,x=0,y=0,z=0,o)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p=>new THREE.Vector2(...p))),{depth:d,bevelSize:.02,bevelThickness:.02,bevelSegments:2});g.translate(0,0,-d/2);return mesh(g,c,x,y,z,o)};

@@ -1,7 +1,7 @@
 // 네 번째 보물상자부터 나오는 옷 세트 11개 (라 줄 ~ 하 줄). royal.js와 같은 방식: 돼지 좌표로 만들고 [물건, 붙일 곳]을 돌려준다
 import * as THREE from 'three';
-import {ITEMS,CLOTH,CUT,SLEEVE,mat,mesh,grp,at,box,ball,lathe,cyl,tube,ring,zero} from './models.js?v=1798803957';
-import {SETS,R,HIDE,cloth,hop,held,shoes,sheet,cape,skin,gem,twinkle,chain,gold,GOLD} from './royal.js?v=1798803957';
+import {ITEMS,CLOTH,CUT,SLEEVE,mat,mesh,grp,at,box,ball,lathe,cyl,tube,ring,zero} from './models.js?v=1798804249';
+import {SETS,R,HIDE,cloth,hop,held,shoes,sheet,cape,skin,gem,twinkle,chain,gold,GOLD} from './royal.js?v=1798804249';
 const cone=(r,h,c,x,y,z,rx=0,rz=0,o)=>{const g=new THREE.ConeGeometry(r,h,18);g.translate(0,h/2,0);return at(mesh(g,c,x,y,z,o),rx,0,rz)};
 const put=(g,x,y,z,rx=0,rz=0)=>{g.position.set(x,y,z);g.rotation.set(rx,0,rz);return g},fuzzy={roughness:1},steel={metalness:.75,roughness:.2};
 const wear=(k,css,sleeve,lo,arm,extra=()=>[])=>{CLOTH[k]=`if(p.y<${lo.toFixed(2)}||p.y>2.27)discard;`+css;CUT[k]=[lo,arm];SLEEVE[k]=sleeve;return[cloth(k,extra),HIDE(k)]};

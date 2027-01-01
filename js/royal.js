@@ -1,6 +1,6 @@
 // 보물상자와 그 안의 옷 세트 (공주 · 왕자 · 왕). 몸에 붙는 것은 돼지 좌표로 만들고 [물건, 붙일 곳(hop 또는 팔 번호)]로 돌려준다
 import * as THREE from 'three';
-import {V,G,ITEMS,mat,mesh,grp,heart,coin,at,box,ball,lathe,cyl,tube,ring,clay,clothes,part,zero} from './models.js?v=1798803957';
+import {V,G,ITEMS,mat,mesh,grp,heart,coin,at,box,ball,lathe,cyl,tube,ring,clay,clothes,part,zero} from './models.js?v=1798804249';
 const PINK=0xff4f9a,BLUE=0x2f7df0,RED=0xe3202f,GOLD=0xf5b51f,gold={metalness:.75,roughness:.24},mg=()=>mat(GOLD,gold);
 const cut=new THREE.IcosahedronGeometry(1,0);
 const gem=(r,c,x,y,z,s=[1,1,.7])=>{const m=mesh(cut,mat(c,{roughness:.04,metalness:.15,emissive:c,emissiveIntensity:.28,flatShading:true}),x,y,z);m.scale.set(s[0]*r,s[1]*r,s[2]*r);return m};
