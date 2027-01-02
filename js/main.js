@@ -1,25 +1,27 @@
 import * as THREE from 'three';
-import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798804249';
-import {SETS,makeChest,makeKey} from './royal.js?v=1798804249';
-import './story.js?v=1798804249';
-import {SKINS} from './more.js?v=1798804249';
-import './furniture.js?v=1798804249';
-import {CHARS,become} from './chars.js?v=1798804249';
-import {setup as board} from './board.js?v=1798804249';
-import {play,hush,warm} from './voice.js?v=1798804249';
-import {sometimes} from './cry.js?v=1798889490';
-import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798804249';
-import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798804249';
+import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798889695';
+import {SETS,makeChest,makeKey} from './royal.js?v=1798889695';
+import './story.js?v=1798889695';
+import {SKINS} from './more.js?v=1798889695';
+import './furniture.js?v=1798889695';
+import {CHARS,become} from './chars.js?v=1798889695';
+import {setup as board} from './board.js?v=1798889695';
+import {play,hush,warm} from './voice.js?v=1798889695';
+import {outdoors,seasonOf,THEMES} from './season.js?v=1798889695';
+import {note,setup as calendar,MODES} from './diary.js?v=1798889695';
+import {sometimes} from './cry.js?v=1798889695';
+import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798889695';
+import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798889695';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,pick=a=>a[R()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=R()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}; // h는 이 파일 안의 고정 글자만 쓴다
 
 /* ── 저장: 이 기기 + 계정(다른 기기에서도 이어하기) ── */
-const KEY='hangul-card-v1',fresh=()=>({v:3,rd:[],mis:{},ch:'pig',cs:{},got:0,done:0,uses:{},rw:10,cnt:0,wb:[],ep:1,gold:0,earned:0,t:0,stage:0,stat:{},own:{},put:[],paper:{},made:{},seen:{},wear:{},care:{},tr:{},st:{},rev:[],day:'',chest:0,box:0,pin:''});
+const KEY='hangul-card-v1',fresh=()=>({v:3,rd:[],mis:{},ch:'pig',cs:{},got:0,done:0,ud:{},log:{},clr:null,th:'auto',rw:10,cnt:0,wb:[],ep:1,gold:0,earned:0,t:0,stage:0,stat:{},own:{},put:[],paper:{},made:{},seen:{},wear:{},care:{},tr:{},st:{},rev:[],day:'',chest:0,box:0,pin:''});
 const good=o=>o&&typeof o=='object'&&typeof o.gold=='number'&&Array.isArray(o.put);
 /* v2: 단계가 여섯 개로 바뀌었다. 예전 기록은 자음·모음을 끝낸 데까지 이어 주고, 끝낸 단계마다 보물상자를 준다 */
-const up=o=>{if(!(o.v>=2)){o.stage=Math.min(2,o.stage||0);o.got=o.stage;o.box=(o.box?1:0)+o.stage;o.v=2}if(o.v<3){o.stage=(o.stage||0)*2;o.v=3}return o}; /* v3: 단계마다 복습이 붙어 열두 단계. 짝수 번호가 배우기, 홀수 번호가 복습 */
+const up=o=>{if(!(o.v>=2)){o.stage=Math.min(2,o.stage||0);o.got=o.stage;o.box=(o.box?1:0)+o.stage;o.v=2}if(o.v<3){o.stage=(o.stage||0)*2;o.v=3}if(!o.clr){o.clr={};for(let i=0;i<(o.stage||0);i++)o.clr[i]=1;for(let i=0;i<(o.got||0);i++)o.clr[i*2]=1}return o}; /* v3: 단계마다 복습이 붙어 열두 단계. 짝수 번호가 배우기, 홀수 번호가 복습 */
 let S=fresh(),ref=null,saving=0,dirty=0;
 // ep: 초기화 횟수. 더 큰 쪽이 이기므로 초기화 전 기록은 다른 기기나 계정에 남아 있어도 되살아나지 않는다
 const stash=o=>{try{localStorage.setItem(KEY+'-before-reset',JSON.stringify(o))}catch{}};
@@ -80,13 +82,8 @@ const itemPic=k=>thumb('it'+k,ITEMS[k].f,ITEMS[k].k=='wall'||ITEMS[k].k=='paper'
 const picOf=k=>ITEMS[k]?itemPic(k):thumb(k,WORDM[k]),wordPic=l=>picOf(WORDS[l][1]),WK=new Map(WL);
 const icons=()=>$$('img[data-i]').forEach(i=>{if(!i.src)i.src=icon(i.dataset.i)});
 
-/* 들판 */
-const out=grp();scene.add(out);
-{const g=mesh(new THREE.CircleGeometry(60,48),0x86c95e);g.rotation.x=-Math.PI/2;g.position.y=-.02;out.add(g);
- for(const[x,z,r,s,c]of[[-17,-24,13,.5,0x74bb52],[14,-27,16,.45,0x7fc45a],[0,-34,18,.5,0x6bb04c],[-34,-26,15,.5,0x7fc45a],[36,-28,17,.5,0x74bb52]]){const m=mesh(new THREE.SphereGeometry(r,40,20),c,x,-1.5,z);m.scale.y=s;out.add(m)}
- for(const[x,y,z,s]of[[-13,11,-26,1.4],[4,13.5,-30,1.8],[18,10.5,-26,1.3],[-27,13,-30,1.6],[32,13,-30,1.6]]){const c=grp(...[[0,0,1.3],[1.3,-.2,.95],[-1.35,-.15,1],[.6,.55,.95],[-.6,.5,.85]].map(([a,b,r])=>{const m=mesh(new THREE.SphereGeometry(r,20,14),0xffffff,a,b,0,{emissive:0x8fb6c8,emissiveIntensity:.35});m.castShadow=false;return m}));c.position.set(x,y,z);c.scale.setScalar(s);out.add(c)}
- for(let i=-17;i<=17;i++){const p=mesh(rboxG(.34,1.5,.16,.07),0xfffaf0,i*.95,.75,-7.5);out.add(p)}for(const y of[.5,1.1])out.add(mesh(rboxG(33,.2,.12,.05),0xfffaf0,0,y,-7.62));
- for(const[x,z,s]of[[-7.5,-9.5,1.7],[8.6,-10,2],[-14,-11,2.1],[15.5,-10,1.6]]){const t=ITEMS.tree.f();t.position.set(x,0,z);t.scale.setScalar(s);out.add(t)}}
+/* 들판: 계절에 따라 바뀐다 (season.js) */
+const field=outdoors(calm),out=field.g;scene.add(out);const weather=()=>field.set(seasonOf(new Date(),S.th),scene);weather();
 const stageG=grp();scene.add(stageG);{const d=mesh(new THREE.CylinderGeometry(2.5,2.7,.35,48),0xf3c987,0,-.18,0),r=mesh(new THREE.TorusGeometry(2.52,.09,12,60),0xe5484d,0,0,0);r.rotation.x=Math.PI/2;stageG.add(d,r)}
 
 /* 집: 거실 · 침실 · 마당 */
@@ -138,7 +135,7 @@ const clearTiles=()=>tiles.forEach(t=>t.kill());
 
 /* 화면 배치 */
 function fitCards(box,n,maxC){const a=box.getBoundingClientRect();let best=[0,1];for(let c=1;c<=Math.min(n,maxC||n);c++){const r=Math.ceil(n/c),w=Math.min((a.width-14*(c-1))/c,(a.height-14*(r-1))/r);if(w>best[0])best=[w,c]}box.style.setProperty('--w',Math.floor(Math.min(best[0],190))+'px');box.style.setProperty('--c',best[1])}
-function size(){W=innerWidth;H=innerHeight;r3.setPixelRatio(dpr);r3.setSize(W,H,false);ocam.right=W;ocam.bottom=-H;ocam.updateProjectionMatrix();const f=$('#fx');f.width=W;f.height=H;if(screen=='play'&&Q.n)fitQ();if(screen=='lesson')sizeMk();if(screen=='write')sizePad();tiles.forEach(t=>t.fit())}
+function size(){W=innerWidth;H=innerHeight;r3.setPixelRatio(dpr);r3.setSize(W,H,false);ocam.right=W;ocam.bottom=-H;ocam.updateProjectionMatrix();field.place(screen,W/H);const f=$('#fx');f.width=W;f.height=H;if(screen=='play'&&Q.n)fitQ();if(screen=='lesson')sizeMk();if(screen=='write')sizePad();if(screen=='map')drawMap();tiles.forEach(t=>t.fit())}
 addEventListener('resize',size);
 const HB=[4.7,4.4];let camK=V(0,2,12),shakeC=0;
 function camera(dt){cam.aspect=W/H;const st=$('#'+screen+' .stage').getBoundingClientRect(),tan=Math.tan(cam.fov*Math.PI/360);let cx=W/2,cy=H/2,look=V(0,2.05,0),d,up=.7;
@@ -201,12 +198,12 @@ const dots=()=>{const w=Q.mode=='w',L=cur().L,lv=$('#lvl');lv.hidden=false;lv.te
   $('#dots').replaceChildren(...(w?[...Array(10)].map((_,i)=>el('i',S.wb[i]==1?'on':S.wb[i]==0?'no':'')):[0,1,2,3,4].map(i=>el('i',i<(S.combo||0)%5?'on':''))))};
 const has=(w,q)=>q.k=='받침'?`${name(q.l)} 받침이`:q.k=='모음'?`${sound(q.l)}, 모음 ${iga(sound(q.l))}`:`${sound(q.l)}, 자음 ${iga(name(q.l))}`;
 // 씻는 기계를 산 뒤에는 열다섯 문제마다 조금 지저분해져서 또 씻을 일이 생긴다 (파리는 다시 오지 않는다)
-const muddy=()=>{S.cnt=(S.cnt||0)+1;if(S.cnt%15==0&&lv('bath')>1&&Object.keys(ITEMS).some(k=>ITEMS[k].uses&&!ITEMS[k].max&&S.own[k])){S.care.bath--;S.care.bw=1;pig.look(S.care)}};
+const muddy=()=>{S.cnt=(S.cnt||0)+1;if(S.cnt%15==0&&lv('bath')>1&&Object.keys(ITEMS).some(k=>ITEMS[k].uses&&!ITEMS[k].max&&S.own[k])){S.care.bath=Math.max(1,lv('bath')-1);S.care.bw=1;pig.look(S.care)}};
 async function toChest(my,t){S.box=(S.box||0)+1;save();pig.do('happy');hearts(30);await say(t);if(my==screenId){trTry=0;go('treasure')}}
 async function tap(t){if(!Q.on||t.dead)return;const my=screenId,w=Q.mode=='w',c=$('#cards').getBoundingClientRect();SFX.tap();
   if(!w&&readQ()&&Q.sel!=t){Q.sel=t;Q.t.forEach(x=>x.face(x==t?'ok':'say'));t.pop=.3;say(voiceOf(t.l)+'!',0);return}
   if(t.l==Q.l){Q.on=0;t.glow=0;if(Q.big){t.kill();t=Q.big}t.pop=1;SFX.yay();const g=Math.max(1,Math.round(rw()*[1,.7,.5,.2][Math.min(3,Q.miss)]));
-    if(w)S.wb.push(Q.miss?0:1);else{const st=S.stat[t.l]??={ok:0,no:0,m:0};if(!Q.miss){S.rev=S.rev.filter(l=>l!=Q.l);if(S.mis[Q.l]!=today())delete S.mis[Q.l];if(rv()&&cur().L.includes(Q.l)&&!S.rd.includes(Q.l))S.rd.push(Q.l);st.ok++;st.m=Math.min(5,st.m+1)}else{S.mis[Q.l]=today();Q.gap=Q.q+3;if(!S.rev.includes(Q.l))S.rev=[...S.rev,Q.l].slice(-12);st.no++;st.m=Math.max(0,st.m-(Q.miss>1?1:0))}}
+    note(S,w?'w':'f',S.stage);if(w)S.wb.push(Q.miss?0:1);else{const st=S.stat[t.l]??={ok:0,no:0,m:0};if(!Q.miss){S.rev=S.rev.filter(l=>l!=Q.l);if(S.mis[Q.l]!=today())delete S.mis[Q.l];if(rv()&&cur().L.includes(Q.l)&&!S.rd.includes(Q.l))S.rd.push(Q.l);st.ok++;st.m=Math.min(5,st.m+1)}else{S.mis[Q.l]=today();Q.gap=Q.q+3;if(!S.rev.includes(Q.l))S.rev=[...S.rev,Q.l].slice(-12);st.no++;st.m=Math.max(0,st.m-(Q.miss>1?1:0))}}
     Q.t.forEach(x=>x!=t&&x.kill());t.to(c.left+c.width/2,c.top+c.height/2,Math.min(w?280:230,c.width*(w?.7:.5),c.height*.8),.4);
     if(Q.miss<3){pig.do('happy');SFX.boing();hearts(16)}[0,1,2,3].forEach(SFX.coin);if(!w)S.combo=(S.combo||0)+(Q.miss<3?1:0);muddy();earn(g,t.x,t.y);dots();if(!bullBusy)Q.b=0;
     const wd=!w&&WORDS[Q.l];if(wd)setTimeout(()=>my==screenId&&showWord(Q.l,c.left+c.width/2,c.top+c.height*.42,t),650);
@@ -214,8 +211,8 @@ async function tap(t){if(!Q.on||t.dead)return;const my=screenId,w=Q.mode=='w',c=
     await say(w?`${Q.l}! ${Q.l}에는 ${has(Q.l,Q.w)} 있어! 딩동댕!`:`${speak(Q.l)} 딩동댕!${wd?` ${wd[0]}!`:''}`);$('#word').classList.remove('on');if(my!=screenId)return;await wait(250);if(my!=screenId)return;
     if(w){if(S.wb.length>=10){const n=S.wb.filter(x=>x).length;S.wb=[];save();if(n==10){await toChest(my,'우와! 열 문제를 모두 한 번에 맞혔어! 어? 저게 뭐지?');return}await say(`열 문제 끝! ${n}개를 한 번에 맞혔어. 열 개를 모두 한 번에 맞히면 보물상자를 줄게! 다시 해 보자!`);if(my!=screenId)return}nextW();return}
     if(Q.miss<3&&S.combo%5==0){const b=rw()*2;earn(b,W/2,H/2);pig.do('happy');hearts(26);SFX.yay();await say(`다섯 번 맞혔다! 보너스 골드 ${b}개!`);if(my!=screenId)return}
-    if(S.stage<END&&cur().L.every(l=>rv()?S.rd.includes(l):m(l)>0)){const was=S.stage,s=++S.stage,n=s>>1,end=s>=END;S.rd=[];if(end)S.done=1;locks();save();const nx=end?'복습까지 열두 단계를 모두 깼어! 단어 찾기랑 글자 만들기 자물쇠가 열렸어!':s%2?`${stepN(was)}를 깼어! 다음은 ${stepN(s)}야. 배운 글자를 마구 섞어서 낼게!`:`${stepN(was)}를 깼어! 다음은 ${stepN(s)}, ${iya(['','모음','쌍자음','두 모음이 만난 모음','자음이랑 모음이 만난 글자','받침이 있는 글자'][n])}!`;
-      if(s%2&&n+1>S.got){S.got=n+1;await toChest(my,`우와! ${nx} 어? 저게 뭐지?`);return}if(!(s%2))earn(rw()*5,W/2,H/2);pig.do('happy');hearts(30);await say(`우와! ${s%2?'':`선물로 골드 ${rw()*5}개! `}${nx}`);if(my!=screenId)return}
+    if(S.stage<END&&cur().L.every(l=>rv()?S.rd.includes(l):m(l)>0)){const was=S.stage,s=++S.stage,n=s>>1,end=s>=END;S.rd=[];if(end)S.done=1;locks();note(S,'c',was);const nx=end?'복습까지 열두 단계를 모두 깼어! 단어 찾기랑 글자 만들기 자물쇠가 열렸어!':s%2?`${stepN(was)}를 깼어! 다음은 ${stepN(s)}야. 배운 글자를 마구 섞어서 낼게!`:`${stepN(was)}를 깼어! 다음은 ${stepN(s)}, ${iya(['','모음','쌍자음','두 모음이 만난 모음','자음이랑 모음이 만난 글자','받침이 있는 글자'][n])}!`;
+      const box=!S.clr[was];S.clr[was]=1;if(box)S.box=(S.box||0)+1;save();stampAt={i:was,box,nx};pig.do('happy');hearts(30);SFX.yay();await wait(900);if(my==screenId)go('map');return}
     next()}
   else{Q.miss++;t.shake=1;SFX.no();if(Q.miss<3){Q.on=0;setTimeout(()=>{if(my==screenId)Q.on=1},350);pig.do('no');Q.b=Q.miss;SFX.step();const b=Q.miss==2?'황소가 온다! ':'',h=(!w&&readQ()?`${Q.way=='readn'?`${iya(name(t.l))}? 아니야.`:`${sound(t.l)}? 아니야.`} `:w?`${t.l}에는 ${has(t.l,Q.w)} 없어. `:tell(t.l)+' ')+b;if(readQ()){Q.sel=null;Q.t.forEach(x=>x.face('say'));say(h+'다시 들어 보고 골라 봐!');return}say(h+(w?wordAsk(Q.w):Q.way=='find'?`${eul(name(Q.l))} 다시 찾아봐! ${sound(Q.l)}!`:'다시! '+question(Q.way,Q.l,Q.fw)),Q.show);if(!Q.show)cap((w?`${t.l}! 여기에는 없어. `:tell(t.l)+' ')+b+'다시 듣고 찾아봐!')}
     else if(Q.miss==3){Q.on=0;if(!w)S.stat[Q.l]??={ok:0,no:0,m:0};cap('');sayId++;hushAll();await punch();if(my!=screenId)return;Q.b=0;Q.on=1;const a=Q.t.find(x=>x.l==Q.l);a.glow=1;Q.sel=readQ()?a:null;say(`괜찮아! 반짝이는 카드가 ${iya(readQ()?voiceOf(Q.l):name(Q.l))}. 눌러 봐!`)}}}
@@ -250,7 +247,7 @@ function newMk(){mk.c=mk.v=null;mkMode(null);tiles.forEach(t=>mk.t.includes(t)||
 async function pickMk(k,l){if(mk.busy)return;SFX.tap();const my=screenId,keep=mk.t,hold=k=='c'&&mk.r;
   if(!hold){mk[k]=l;keep.forEach(x=>{if(CON.includes(x.l)==(k=='c'))x.glow=0});keep.find(x=>x.l==l).glow=1}
   if(!mk.c||!mk.v){say(k=='c'?`${sound(l)}! 이제 빨간 모음을 눌러.`:`${sound(l)}! 이제 파란 자음을 눌러.`);return}
-  mk.busy=1;const r=mk.last=hold?make(mk.c,mk.v,l):make(mk.c,mk.v),a=hold?[mk.r,l]:[mk.c,mk.v];
+  mk.busy=1;note(S,'m');const r=mk.last=hold?make(mk.c,mk.v,l):make(mk.c,mk.v),a=hold?[mk.r,l]:[mk.c,mk.v];
   await Promise.all([join(a,r,1,keep),say(hold?`${mk.r} 밑에 ${name(l)} 받침, ${r}!`:`${sound(a[0])}, ${sound(a[1])}, ${r}!`)]);if(my!=screenId)return;
   if(!S.made[r]){S.made[r]=1;earn(3,W/2,H/3);SFX.coin(0)}
   if(hold){mk.c=mk.v=null;mkMode(null)}else mkMode(r);mk.busy=0;say(hold?'또 만들어 볼까? 파란 자음을 눌러.':'노란 자음을 누르면 받침이 붙어!')}
@@ -270,28 +267,32 @@ function drawPad(dt){const w=pad.width,q=w*.105;if(!w||!Wr.S)return;px.clearRect
   px.font=`${q*.62}px Jua,sans-serif`;px.textAlign='center';px.textBaseline='middle';Wr.S.forEach((p,i)=>{if(i<Wr.k)return;const a=p[0],b=p[Math.min(4,p.length-1)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=(a[0]-(b[0]-a[0])/L*.075)*w,y=(a[1]-(b[1]-a[1])/L*.075)*w;px.fillStyle=i==Wr.k?'#3a86c8':'#b99a6b';px.beginPath();px.arc(x,y,q*.4,0,7);px.fill();px.fillStyle='#fff';px.fillText(i+1,x,y+q*.03)})}
 let pen=0;const penAt=e=>{if(!Wr.on)return;const r=pad.getBoundingClientRect();for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const x=(c.clientX-r.left)/r.width,y=(c.clientY-r.top)/r.height;for(;;){const p=Wr.S[Wr.k];if(!p)break;let hit=-1;for(let j=Wr.n;j<Math.min(p.length,Wr.n+7);j++)if(Math.hypot(p[j][0]-x,p[j][1]-y)<.105)hit=j;if(hit<0)break;Wr.n=hit+1;Wr.demo=0;if(Wr.n>=p.length){Wr.k++;Wr.n=0;pen=0;tone(520+Wr.k*110,0,.2,'triangle',.18);if(Wr.k==Wr.S.length)wrote();return}break}}};
 pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);pen=1;penAt(e)});pad.addEventListener('pointermove',e=>pen&&penAt(e));for(const t of['pointerup','pointercancel'])pad.addEventListener(t,()=>pen=0);
-async function wrote(){Wr.on=0;const my=screenId,l=Wr.l,i=Wr.i,first=!S.tr[l],r=pad.getBoundingClientRect();S.tr[l]=(S.tr[l]||0)+1;S.wi=(i+1)%24;earn(first?8:3,r.left+r.width/2,r.top+r.height/2);[0,1,2].forEach(SFX.coin);SFX.yay();pig.do('happy');hearts(14);await wait(500);if(my!=screenId||Wr.i!=i)return;showWord(l,r.left+r.width/2,r.top+r.height/2);await say(`참 잘 썼어! ${name(l)}, ${WORDS[l][0]}!`);await wait(300);if(my==screenId&&Wr.i==i&&!Wr.on)writeAt(i+1)}
+async function wrote(){Wr.on=0;const my=screenId,l=Wr.l,i=Wr.i,first=!S.tr[l],r=pad.getBoundingClientRect();note(S,'t');S.tr[l]=(S.tr[l]||0)+1;S.wi=(i+1)%24;earn(first?8:3,r.left+r.width/2,r.top+r.height/2);[0,1,2].forEach(SFX.coin);SFX.yay();pig.do('happy');hearts(14);await wait(500);if(my!=screenId||Wr.i!=i)return;showWord(l,r.left+r.width/2,r.top+r.height/2);await say(`참 잘 썼어! ${name(l)}, ${WORDS[l][0]}!`);await wait(300);if(my==screenId&&Wr.i==i&&!Wr.on)writeAt(i+1)}
 $('#wP').onclick=()=>{SFX.tap();writeAt(Wr.i-1)};$('#wN').onclick=()=>{SFX.tap();writeAt(Wr.i+1)};$('#wR').onclick=()=>{SFX.tap();writeAt(Wr.i)};
 
 /* ── 가게 ── */
 const CARE=Object.keys(ITEMS).filter(k=>ITEMS[k].max),lv=k=>S.care[k]||0,BATH=3,cleanAll=CARE.reduce((a,k)=>a+ITEMS[k].max,BATH),cleanNow=()=>CARE.reduce((a,k)=>a+Math.min(lv(k),ITEMS[k].max),Math.min(BATH,lv('bath'))); // 목욕(bath)은 집에 놓은 욕조로, 나머지는 집에 놓은 미용 기계로 한다
-const cleanBar=()=>{const n=cleanNow();return[el('span','','깨끗함'),...Array.from({length:cleanAll},(_,i)=>el('i',i<n?'on':''))]};
+const cleanBar=()=>{const n=Math.floor(cleanNow());return[el('span','','깨끗함'),...Array.from({length:cleanAll},(_,i)=>el('i',i<n?'on':''))]};
 const TABS=[['snack','간식','donut'],['care','미용실','bath'],['room','거실과 침실 가구','sofa'],['kitchen','부엌과 욕실','fridge'],['play','놀이방','castle'],['wall','벽','clock'],['yard','마당','trike'],['wear','옷','tee']];let tab='snack';
 const inTab=k=>!ITEMS[k].gift&&(ITEMS[k].tab||ITEMS[k].k)==tab||(tab=='wall'&&ITEMS[k].k=='paper')||(tab=='care'&&!!ITEMS[k].uses);
 function shop(){$('#tabs').replaceChildren(...TABS.map(([k,n,i])=>{const b=el('button','clay');b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',k==tab);const g=el('img');g.src=itemPic(i);g.alt='';b.append(g);b.onclick=()=>{tab=k;SFX.tap();shop();say(n)};return b}));
-  const bar=el('div','clean clay');bar.append(...cleanBar());$('#goods').replaceChildren(...(tab=='care'?[bar]:[]),...Object.keys(ITEMS).filter(inTab).map(k=>{const it=ITEMS[k],b=el('button','clay'+(S.gold<it.p?' no':'')),g=el('img');g.src=itemPic(k);g.alt='';const p=el('span','pr'),c=el('img');c.src=icon('coin');c.alt='골드';p.append(c,String(it.p));b.append(g,it.n,p);if(it.uses){const e=el('em'),w=it.max?'쓰기':'씻기';e.textContent=S.own[k]?`${w} ${usesOf(k)}번 남음`:`${w} ${it.uses}번`;b.append(e)}else if(S.own[k]){const e=el('em');e.textContent=S.own[k]+'개 있음';b.append(e)}b.onclick=()=>buy(k);return b}))}
+  const bar=el('div','clean clay');bar.append(...cleanBar());$('#goods').replaceChildren(...(tab=='care'?[bar]:[]),...Object.keys(ITEMS).filter(inTab).map(k=>{const it=ITEMS[k],b=el('button','clay'+(S.gold<it.p?' no':'')),g=el('img');g.src=itemPic(k);g.alt='';const p=el('span','pr'),c=el('img');c.src=icon('coin');c.alt='골드';p.append(c,String(it.p));b.append(g,it.n,p);if(it.uses){const e=el('em');e.textContent=`${timesOf(k)}번이면 끝 · 하루 한 번`;b.append(e);if(S.own[k]){const o=el('em');o.textContent=S.own[k]+'개 있음';b.append(o)}}else if(S.own[k]){const e=el('em');e.textContent=S.own[k]+'개 있음';b.append(e)}b.onclick=()=>buy(k);return b}))}
 function buy(k){SFX.tap();const it=ITEMS[k];const d=$('#buy'),can=S.gold>=it.p;d.replaceChildren();const g=el('img');g.src=itemPic(k);g.alt='';const h=el('h2');h.textContent=it.n;const p=el('div','pr'),c=el('img');c.src=icon('coin');c.alt='골드';p.append(c,String(it.p));const r=el('div','row'),no=el('button','btn b ic'),ni=el('img');ni.src=icon('back');ni.alt='';no.setAttribute('aria-label','그만두기');no.append(ni);no.onclick=()=>{d.close();sayId++;cap('')};r.append(no);
-  const y=el('button','btn g',can?'살래요!':'글자 찾으러 가기');y.onclick=()=>{if(!can){d.close();go('play');return}if(S.gold<it.p)return;S.gold-=it.p;if(it.uses)S.uses[k]=usesOf(k)+it.uses;S.own[k]=(S.own[k]||0)+1;save();showGold();d.close();shop();SFX.yay();SFX.coin(0);pig.do('happy');hearts(10);say(`${it.n} 샀다! ${it.k=='wear'?'집에 가서 나한테 입혀 줘!':it.k=='snack'?'집에 가서 나한테 먹여 줘!':it.uses?`우리 집에 놓은 다음, 눌러서 ${it.max?'쓰기':'씻기'} 단추를 누르면 돼! ${it.uses}번 ${it.max?'쓸':'씻을'} 수 있어.`:'우리 집에 놓아 보자!'}`)};r.append(y);d.append(g,h,p,r);d.showModal();say(can?`${it.n}! 골드 ${it.p}개야. 살까?`:`${it.n}! 골드 ${it.p-S.gold}개가 더 필요해. 글자를 찾으러 가자!`)}
+  const y=el('button','btn g',can?'살래요!':'글자 찾으러 가기');y.onclick=()=>{if(!can){d.close();go('map');return}if(S.gold<it.p)return;S.gold-=it.p;S.own[k]=(S.own[k]||0)+1;save();showGold();d.close();shop();SFX.yay();SFX.coin(0);pig.do('happy');hearts(10);say(`${it.n} 샀다! ${it.k=='wear'?'집에 가서 나한테 입혀 줘!':it.k=='snack'?'집에 가서 나한테 먹여 줘!':it.uses?`우리 집에 놓은 다음, 눌러서 ${it.max?'쓰기':'씻기'} 단추를 누르면 돼! 하루에 한 번만 쓸 수 있어.`:'우리 집에 놓아 보자!'}`)};r.append(y);d.append(g,h,p);if(it.uses)d.append(el('p','how',howOf(k)));d.append(r);d.showModal();say(can?`${it.n}! 골드 ${it.p}개야. ${it.uses?`${timesOf(k)}번 쓰면 깨끗해져! 하루에 한 번만 쓸 수 있어. `:''}살까?`:`${it.n}! 골드 ${it.p-S.gold}개가 더 필요해. 글자를 찾으러 가자!`)}
 
 /* ── 깨끗해지기: 기계는 모두 집에 놓고 쓴다(wash, treat) ── */
-const usesOf=k=>S.uses[k]??(S.own[k]||0)*ITEMS[k].uses;
+/* 씻는 양: 한 번에 얼마나 씻기는지(WASH, 모두 3)가 정해져 있고, 남은 횟수는 지금 지저분한 정도에서 나온다. 그래서 "남았는데 안 되는" 일이 없다 */
+const WASH={shower:1,bath:1,tub:1.5,washbot:3},timesOf=k=>ITEMS[k].max||Math.ceil(BATH/(WASH[k]||1)),needOf=k=>ITEMS[k].max?Math.max(0,ITEMS[k].max-lv(k)):Math.ceil((BATH-Math.min(BATH,lv('bath')))/(WASH[k]||1)-1e-6);
+const PART=['','전부','절반','3분의 1','4분의 1'],howOf=k=>`한 번에 ${PART[timesOf(k)]}${timesOf(k)>1?'씩':''} 깨끗해져요. ${timesOf(k)>1?timesOf(k)+'번 쓰면 끝!':''}<br>하루에 한 번만 쓸 수 있어요.`;
+/* 하루 한 번: 놓아 둔 기계마다(p.u), 그리고 상자에 넣었다 꺼내도 못 쓰게 가진 수만큼(S.ud) */
+const usedN=k=>S.ud?.d==today()?S.ud.n[k]||0:0,usedUp=o=>o.p.u==today()||usedN(o.p.k)>=(S.own[o.p.k]||1),useUp=o=>{const k=o.p.k,d=today();if(S.ud?.d!=d)S.ud={d,n:{}};S.ud.n[k]=(S.ud.n[k]||0)+1;o.p.u=d;note(S,'b')};
 const toss=(f,n,v0,life,s,g=0,at0=V())=>{for(let i=0;i<n;i++){const o=f(i),a=R()*7;o.castShadow=false;o.position.set(Math.cos(a)*1.2,.9+R()*2.4,1+R()*.6).multiplyScalar(at0.x||at0.z?.62:1).add(at0);o.scale.setScalar(.001);scene.add(o);parts.push({o,v:V((R()-.5)*v0,R()*v0*.8+.4,R()*v0*.4),t:-i*.05,life,s:s*(.5+R()*.8),g,sp:(R()-.5)*5})}};
 const bubG=new THREE.SphereGeometry(.5,18,12),bubM=new THREE.MeshPhysicalMaterial({color:0xe8f8ff,transparent:true,opacity:.62,roughness:.05,clearcoat:1}),bubbles=(n,p,s=.42)=>toss(()=>new THREE.Mesh(bubG,bubM),n,1.6,2.4,s,.5,p),sparkle=n=>toss(()=>ICONS.star(),n,3.2,1.5,.42);
 const BUZZ={wart:()=>{tone(90,0,1.6,'sawtooth',.07,260);[.3,.9,1.4].forEach(t=>tone(700,t,.12,'sine',.25,150))},hair:()=>{noise(0,1.6,1800,.25);[.2,.5,.8,1.1,1.4].forEach(t=>noise(t,.06,7000,.4))},brow:()=>[.1,.4,.7,1,1.3].forEach(t=>noise(t,.07,7000,.5)),teeth:()=>[0,.2,.4,.6,.8,1,1.2,1.4].forEach(t=>noise(t,.14,3800,.35)),bath:()=>{for(let i=0;i<16;i++)tone(300+R()*600,i*.11,.1,'sine',.1,1300)},eye:()=>[.4,.9,1.4].forEach(t=>tone(1200,t,.15,'sine',.2,500))};
 function allClean(){if(cleanNow()<cleanAll||S.seen.clean)return 0;S.seen.clean=1;earn(100,W/2,H/2);hearts(34);if(screen!='home')sparkle(24);say(`우와! 완전히 깨끗해졌어! 멋쟁이 ${me()} 완성! 선물로 골드 100개!`);return 1}
 
 /* ── 보물상자: 글자 찾기 한 단계, 또는 단어 찾기 열 문제를 모두 한 번에 맞힐 때마다 하나(S.box: 안 연 개수). 열쇠를 자물쇠에 대고, 상자를 한 번 누르면 열린다 ── */
-const back=()=>Q.mode=='w'?'words':'play';let Tr=null,trTry=0,trN=-1; // trTry: 부모님 화면의 미리 보기(선물은 주지 않는다)
+const back=()=>Q.mode=='w'?'words':'map';let Tr=null,trTry=0,trN=-1; // trTry: 부모님 화면의 미리 보기(선물은 주지 않는다)
 const unchest=()=>{$('#trOk').classList.remove('on');if(!Tr)return;scene.remove(Tr.c.g,Tr.key);if(Tr.it)scene.remove(Tr.it);Tr=null;pig.wear(S.wear)};
 const CX=.8,LOCK=V(CX,1.08,2.2),KEY0=V(CX+.95,3.55,2.6),HINT={key:'열쇠를 손가락으로 끌어서 자물쇠에 대 봐!',tap:'이제 보물상자를 한 번 눌러 봐!'};
 const FXS={dog:()=>[0,.22].forEach(t=>{tone(520,t+.5,.11,'sawtooth',.1,260);noise(t+.5,.07,1500,.25)}),magic:()=>[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,.4+i*.08,.3,'sine',.12)),bird:()=>[0,.18,.36].forEach(t=>tone(1500,t+.4,.14,'square',.05,2400)),fart:()=>{tone(130,.4,.75,'sawtooth',.2,55);for(let i=0;i<12;i++)noise(.4+i*.06,.05,320,.9)},rocket:()=>{noise(.3,1.6,700,.8);tone(80,.3,1.4,'sawtooth',.08,500)},drum:()=>[0,.3,.6,.75,.9].forEach(t=>{tone(120,t+.4,.22,'sine',.5,50);noise(t+.4,.06,900,.4)}),roar:()=>{tone(190,.4,.9,'sawtooth',.2,60);noise(.4,.9,600,.8)},bell:()=>[0,.18,.36,.6,.78,.96].forEach(t=>{tone(2093,t+.4,.22,'sine',.12);tone(3136,t+.4,.15,'sine',.06)}),buzz:()=>[0,.5].forEach(t=>tone(210,t+.4,.45,'sawtooth',.09,250)),water:()=>{for(let i=0;i<9;i++)tone(350+R()*700,.4+i*.1,.1,'sine',.12,1500)}};
@@ -322,6 +323,22 @@ async function openChest(o){o.st='open';o.c.g.rotation.z=0;const{set,n}=o,my=scr
   pig.do('happy');SFX.yay();SFX.oink();hearts(10);sparkle(18);FXS[set.fx]?.();$('#trOk').classList.add('on');await say(set.end);if(Tr==o)await say(trTry?'미리 보기였어. 글자 찾기 단계를 깨면 진짜로 줄게!':'옷은 우리 집에서 갈아입을 수 있어!')}
 $('#trOk').onclick=()=>{SFX.tap();go(trTry?'start':back())};
 
+/* ── 단계 길: 열두 단계가 이어지고, 깰 때마다 도장이 쾅 찍히면서 보물상자가 나온다 ── */
+let stampAt=null;const chestPic=(open,i)=>thumb('chest'+(open?'O':'')+i%4,()=>{const c=makeChest([0xff7fae,0x3a86c8,0xe5484d,0x55b35c][i%4],SKINS[i%4]);if(open){c.lid.rotation.x=-1.6;c.pile.visible=true;c.lock.visible=false}return c.g},.4);
+const passed=i=>i<S.stage||!!S.clr[i],SHORT=['ㄱ ~ ㅎ','ㅏ ~ ㅣ','ㄲ ~ ㅉ','ㅐ ~ ㅢ','가 나 다','받침'];
+function drawMap(){const b=$('#road'),r=b.getBoundingClientRect(),cols=r.width>r.height*1.25?6:r.width>r.height*.9?4:3,rows=END/cols,w=r.width/cols,h=r.height/rows,z=Math.min(w*.94,h*.94,170),P=i=>{const y=i/cols|0,x=y%2?cols-1-i%cols:i%cols;return[(x+.5)*w,(y+.5)*h]},new_=stampAt?.i;b.replaceChildren();
+  const pts=[...Array(END)].map((_,i)=>P(i)),path=n=>pts.slice(0,n).map((p,i)=>(i?'L':'M')+p.join(' ')).join(''),now=Math.min(S.stage,END-1)+1-(new_!=null?1:0);
+  const NS='http://www.w3.org/2000/svg',v=document.createElementNS(NS,'svg');for(const[c,sw,d,da]of[['#b98f5b',30,path(END)],['#fff3dc',23,path(END)],['#f5b51f',15,path(now)],['#fff8',3,path(END),'2 13']]){const e=document.createElementNS(NS,'path');e.setAttribute('d',d);e.setAttribute('fill','none');e.setAttribute('stroke',c);e.setAttribute('stroke-width',sw*Math.min(1,z/120));e.setAttribute('stroke-linejoin','round');e.setAttribute('stroke-linecap','round');if(da)e.setAttribute('stroke-dasharray',da);v.append(e)}b.append(v);
+  pts.forEach(([x,y],i)=>{const p=passed(i),fresh=i==new_,cur=i==S.stage&&!stampAt,e=el('button','node clay'+(cur?' now':p?' done':' wait')),c=el('img','ch'),t=el('b','',stepN(i)),sm=el('small','',i%2?'섞어서':SHORT[i>>1]);e.style.cssText=`left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;--z:${z}px`;c.src=chestPic(p&&!fresh&&S.clr[i],i>>1);c.alt='';e.append(c,t,sm);e.setAttribute('aria-label',`${stepN(i)}${p?' 완료':''}`);
+    if(p){const s=el('i','stamp'+(fresh?' hide':''),'완료');e.append(s)}if(cur){const q=el('img','me');q.src=`img/${CHARS[S.ch]?S.ch:'pig'}.webp`;q.alt='';e.append(q)}
+    e.onclick=()=>{if(stampAt)return;SFX.tap();if(cur)go('play');else say(p?`${stepN(i)}는 벌써 깼어! 도장 쾅!`:`${stepN(i)}는 아직이야. 앞 단계를 먼저 깨 보자!`)};b.append(e)});$('#mapGo span').textContent=S.stage>=END?'모두 섞어서 하기':`${stepN(S.stage)} 시작`;$('#mapGo').style.visibility=stampAt?'hidden':''}
+async function openMap(){const my=screenId,f=stampAt;drawMap();if(!f){S.seen.map=1;guide(GUIDE.map);return}
+  const e=$$('#road .node')[f.i],s=e.querySelector('.stamp'),c=e.querySelector('.ch'),q=e.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;guideText=GUIDE.map;await wait(450);if(my!=screenId)return;s.classList.remove('hide');s.classList.add('hit');SFX.whoosh();await wait(calm?0:260);if(my!=screenId)return;SFX.punch();try{navigator.vibrate?.(60)}catch{}shakeC=.3;$('#road').classList.add('thud');
+  await say('도장 쾅! 완료!');if(my!=screenId)return;$('#road').classList.remove('thud');
+  if(f.box){c.classList.add('pop');SFX.merge();await say(`우와! ${f.nx} 어? 저게 뭐지?`);if(my!=screenId)return;stampAt=null;trTry=0;go('treasure')}
+  else{earn(rw()*5,cx,cy);await say(`우와! 선물로 골드 ${rw()*5}개! ${f.nx}`);if(my!=screenId)return;stampAt=null;drawMap()}}
+$('#mapGo').onclick=()=>{if(stampAt)return;SFX.tap();go('play')};
+
 /* ── 집 꾸미기 ── */
 const live=[];let sel=null;
 const roomOf=x=>x<-4.5?0:x<4.5?1:2;
@@ -340,23 +357,27 @@ function select(o){sel=o;$('#tool').classList.toggle('on',!!o);if(o)washBtn();if
 $('#tTurn').onclick=()=>{if(!sel)return;sel.p.r=((sel.p.r||0)+Math.PI/4)%(Math.PI*2);sel.b=1;SFX.tap();save()};
 $('#tBox').onclick=()=>{if(!sel)return;S.put.splice(S.put.indexOf(sel.p),1);house.remove(sel.g);live.splice(live.indexOf(sel),1);select(null);save();bag();SFX.tap();say('상자에 넣었어.')};
 $('#tOk').onclick=()=>{select(null);SFX.yay();pig.do('happy')};
-/* 집에서 씻고 꾸미기: 욕조·샤워 부스·목욕 기계에 들어간다. 정해진 횟수를 다 쓰면 골드로 다시 채운다 */
-const inTub=k=>k=='tub'||k=='bath';let washing=0;const fill=k=>Math.ceil(ITEMS[k].p/2);
-function washBtn(){const k=sel?.p.k,it=ITEMS[k],b=$('#tWash');b.hidden=!it?.uses;if(b.hidden)return;const n=usesOf(k);b.classList.toggle('o',!n);b.querySelector('span').textContent=n?`${it.max?'쓰기':'씻기'} ${n}번`:`채우기 ${fill(k)}골드`}
-$('#tWash').onclick=()=>{const o=sel,k=o?.p.k,it=ITEMS[k];if(!it?.uses||washing)return;SFX.tap();if(it.max&&lv(k)>=it.max){pig.do('happy');say(DONE[k]);return}if(usesOf(k)>0){(it.max?treat:wash)(o);return}const c=fill(k);if(S.gold<c){SFX.no();say(`${it.max?'다 썼어':'물이랑 비누를 다 썼어'}. 골드 ${c-S.gold}개를 더 모으면 채울 수 있어!`);return}S.gold-=c;S.uses[k]=it.uses;save();showGold();washBtn();SFX.yay();say(it.max?`가득 채웠어! 이제 ${it.uses}번 쓸 수 있어!`:`물이랑 비누를 가득 채웠어! 이제 ${it.uses}번 씻을 수 있어!`)};
+/* 집에서 씻고 꾸미기: 욕조·샤워 부스·목욕 기계에 들어간다. 기계마다 하루에 한 번 */
+const inTub=k=>k=='tub'||k=='bath';let washing=0;
+function washBtn(){const k=sel?.p.k,it=ITEMS[k],b=$('#tWash');b.hidden=!it?.uses;if(b.hidden)return;const n=needOf(k),u=usedUp(sel);b.classList.toggle('o',!n||u);b.querySelector('span').textContent=!n?'깨끗해!':u?'내일 또!':`${it.max?'쓰기':'씻기'} ${n}번 남음`}
+/* 오늘 아직 쓸 수 있는 다른 기계 */
+const another=()=>live.find(o=>ITEMS[o.p.k].uses&&!usedUp(o)&&needOf(o.p.k)>0);
+const later=()=>{const a=another();return a?`오늘은 ${it_n(a.p.k)} 써 볼까?`:'내일 또 만나자!'};
+$('#tWash').onclick=()=>{const o=sel,k=o?.p.k,it=ITEMS[k];if(!it?.uses||washing)return;SFX.tap();if(!needOf(k)){pig.do('happy');say(it.max?DONE[k]:'벌써 반짝반짝 깨끗해! 지저분해지면 또 씻자.');return}
+  if(usedUp(o)){SFX.no();pig.do('no');say(`이건 오늘 벌써 썼어! 하루에 한 번만 쓸 수 있어. ${later()}`);return}(it.max?treat:wash)(o)};
 const DONE={wart:'혹이 모두 사라졌어! 매끈매끈!',hair:'머리가 아주 멋져졌어!',brow:'눈썹이 깔끔해졌어!',teeth:'이가 새하얗게 반짝여!',eye:'눈이 초롱초롱해졌어!'};
 /* 미용 기계: 앞으로 걸어가면 기계가 제자리에서 날아와 한 단계 손질해 주고 돌아간다. at은 몸에 대는 자리(몸 크기 1 기준) */
 const SPOT={wart:[2.1,0,1],hair:[1.25,0,-.35],brow:[.95,1.9,1.15],teeth:[.75,.55,1.35],eye:[.95,1.9,1.15]};
 async function treat(o){const k=o.p.k,it=ITEMS[k],my=screenId,ok=()=>my==screenId&&live.includes(o);washing=1;select(null);if(snack){house.remove(snack.g);snack=null}const p=place.pig,A=p.clone(),F=V(Math.max(-12.5,Math.min(12.5,o.p.x-.4)),0,Math.min(ZF,Math.max(1,o.p.z+1.6))),z=pig.g.scale.x;homeCam.tx=Math.max(-10,Math.min(10,F.x));
   const talk=say(it.say);pig.do('walk');await anim(Math.min(1.6,.3+A.distanceTo(F)*.2),q=>{p.lerpVectors(A,F,q);pig.g.rotation.y=Math.atan2(F.x-A.x,Math.abs(F.z-A.z)+.6)*(1-q)});if(!ok())return;pig.do('scared');
   const g=o.g,from=g.position.clone(),near=V(...SPOT[k]).multiplyScalar(z).add(F),small=k=='brow'||k=='teeth'||k=='eye';o.fly=1;SFX.whoosh();await anim(.6,q=>{const e=1-(1-q)**3;g.position.lerpVectors(from,near,e);g.position.y+=Math.sin(q*Math.PI)*.5;g.rotation.y=(o.p.r||0)*(1-e)});if(!ok())return;
-  S.uses[k]=Math.max(0,usesOf(k)-1);S.care[k]=Math.min(it.max,lv(k)+1);save();BUZZ[k]();await anim(1.9,q=>{g.position.set(near.x+(small?Math.sin(q*26)*.14:Math.sin(q*70)*.03),near.y+(small?Math.sin(q*40)*.04:0),near.z);g.rotation.y=0;pig.g.rotation.z=Math.sin(q*60)*.012});if(!ok())return;pig.g.rotation.z=0;
+  useUp(o);S.care[k]=Math.min(it.max,lv(k)+1);save();BUZZ[k]();await anim(1.9,q=>{g.position.set(near.x+(small?Math.sin(q*26)*.14:Math.sin(q*70)*.03),near.y+(small?Math.sin(q*40)*.04:0),near.z);g.rotation.y=0;pig.g.rotation.z=Math.sin(q*60)*.012});if(!ok())return;pig.g.rotation.z=0;
   pig.look(S.care);SFX.merge();pig.do('happy');SFX.yay();SFX.oink();hearts(10);await anim(.55,q=>{g.position.lerpVectors(near,from,q*q);g.rotation.y=(o.p.r||0)*q});if(!ok())return;o.fly=0;washing=0;walk={x:F.x,z:F.z,w:3};await talk;if(!ok()||washing)return;
-  if(allClean())return;const n=usesOf(k);say(lv(k)>=it.max?DONE[k]:n?'조금 더 깨끗해졌어! 한 번 더 해 줘!':'조금 더 깨끗해졌어! 골드로 채우면 또 쓸 수 있어!')}
+  if(allClean())return;const n=needOf(k);say(n?`조금 더 깨끗해졌어! ${n}번 더 하면 끝이야! 이 기계는 하루에 한 번만 쓸 수 있어. 내일 또 해 줘!`:DONE[k])}
 async function wash(o){const k=o.p.k,my=screenId,ok=()=>my==screenId&&live.includes(o);washing=1;select(null);if(snack){house.remove(snack.g);snack=null}const p=place.pig,r=o.p.r||0,A=p.clone(),F=V(o.p.x+Math.sin(r)*1.7,0,Math.min(ZF+.2,o.p.z+Math.cos(r)*1.7)),I=V(o.p.x,inTub(k)?.3:.14,o.p.z+(k=='washbot'?.15:0));homeCam.tx=Math.max(-10,Math.min(10,o.p.x));
   say(`${it_n(k)}에 들어가서 씻자!`);pig.do('walk');const d=A.distanceTo(F);await anim(Math.min(1.6,.3+d*.2),q=>{p.lerpVectors(A,F,q);pig.g.rotation.y=Math.atan2(F.x-A.x,Math.abs(F.z-A.z)+.6)*(1-q)});if(!ok())return;pig.do('');pig.wear({});SFX.boing();await anim(.5,q=>{p.lerpVectors(F,I,q);p.y=I.y*q+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35);pig.g.rotation.y=r*q});if(!ok())return;
-  S.uses[k]=Math.max(0,usesOf(k)-1);S.care.bath=BATH;S.care.bw=1;save();SFX.step();BUZZ.bath();noise(0,1.9,1100,.25);bubbles(34,V(o.p.x,0,o.p.z),.3);pig.do('happy');const old=pig.g.rotation.y;await anim(2.2,q=>{o.b=Math.max(o.b,.35);pig.g.rotation.y=old+(inTub(k)?Math.sin(q*18)*.25:q*Math.PI*4);if(q>.5)pig.look(S.care)});if(!ok())return;pig.g.rotation.y=old;BUZZ.bath();bubbles(14,V(o.p.x,0,o.p.z),.26);
-  SFX.boing();await anim(.5,q=>{p.lerpVectors(I,F,q);p.y=I.y*(1-q)+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35)});if(!ok())return;p.y=0;pig.wear(S.wear);washing=0;walk={x:F.x,z:Math.max(.9,F.z),w:3};pig.do('happy');SFX.yay();hearts(10);const n=usesOf(k);if(allClean()){return}say(n?`아, 개운해! 반짝반짝 깨끗해졌어! 이제 ${n}번 더 씻을 수 있어.`:'아, 개운해! 그런데 물이랑 비누를 다 썼어. 골드로 다시 채워 줘!')}
+  useUp(o);S.care.bath=Math.min(BATH,lv('bath')+(WASH[k]||1));S.care.bw=1;save();SFX.step();BUZZ.bath();noise(0,1.9,1100,.25);bubbles(34,V(o.p.x,0,o.p.z),.3);pig.do('happy');const old=pig.g.rotation.y;await anim(2.2,q=>{o.b=Math.max(o.b,.35);pig.g.rotation.y=old+(inTub(k)?Math.sin(q*18)*.25:q*Math.PI*4);if(q>.5)pig.look(S.care)});if(!ok())return;pig.g.rotation.y=old;BUZZ.bath();bubbles(14,V(o.p.x,0,o.p.z),.26);
+  SFX.boing();await anim(.5,q=>{p.lerpVectors(I,F,q);p.y=I.y*(1-q)+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35)});if(!ok())return;p.y=0;pig.wear(S.wear);washing=0;walk={x:F.x,z:Math.max(.9,F.z),w:3};pig.do('happy');SFX.yay();hearts(10);const n=needOf(k);if(allClean()){return}say(n?`아, 개운해! 조금 깨끗해졌어! ${n}번 더 씻으면 반짝반짝해져! 여기는 하루에 한 번만 씻을 수 있어. ${later()}`:'아, 개운해! 반짝반짝 깨끗해졌어!')}
 const it_n=k=>ITEMS[k].n;
 const rc=new THREE.Raycaster(),ndc=e=>new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/H*2),floorP=new THREE.Plane(V(0,1,0),0),wallP=new THREE.Plane(V(0,0,1),-ZB-.12);let drag=null;
 const hitPig=()=>rc.intersectObject(pig.body).length>0;
@@ -404,18 +425,18 @@ function who(){const d=$('#who');if(d.open||Tr||washing)return;const g=el('div',
 async function swap(k){const my=screenId;setCh(k);SFX.whoosh();await dressUp();if(S.ch!=k||pig.ch!=k)return;if(my!=screenId)return;if(screen=='home'){bag();hearts(8)}else sparkle(18);pig.do('happy');SFX.merge();SFX.oink();say(`안녕! 나는 ${iya(me())}!${Object.keys(S.wear).length?'':' 나도 씻겨 주고 옷도 입혀 줘!'}`)}
 
 /* ── 화면 전환 ── */
-const GUIDE={start:['안녕! 글자 찾기를 누르면 시작이야. 나를 누르면 다른 친구로 바꿀 수 있어!'],shop:['여기는 가게야. 모은 골드로 간식이랑 물건을 살 수 있어. 갖고 싶은 걸 눌러 봐!'],home:['여기는 우리 집이야. 아래에 있는 물건을 누르면 집에 놓을 수 있어. 옆으로 밀면 침실이랑 마당도 있어!']};
-async function go(s){if(s=='words'){Q.mode='w';s='play'}else if(s=='play')Q.mode='f';if(washing){washing=0;pig.wear(S.wear)}locks();screen=s;const my=++screenId;sayId++;hushAll();cap('');document.body.dataset.s=s;document.body.classList.toggle('wm',s=='play'&&Q.mode=='w');clearTiles();parts.splice(0).forEach(p=>scene.remove(p.o));Q.on=0;Q.b=0;mk.busy=0;$('#cards').replaceChildren();$('#word').classList.remove('on');Wr.on=0;unchest();pig.g.rotation.z=0;pig.look(S.care);select(null);$$('dialog[open]').forEach(d=>d.close());
-  const h=s=='home';house.visible=h;stageG.visible=!h;out.position.set(h?9:0,0,0);place.pig.set(h?homeCam.tx:0,0,h?1.4:0);pig.g.scale.setScalar(h?.56:1);pig.g.rotation.y=0;pig.do('');if(snack){house.remove(snack.g);snack=null}walk={x:homeCam.tx,z:1.4,w:2};showGold();
+const GUIDE={start:['안녕! 글자 찾기를 누르면 시작이야. 나를 누르면 다른 친구로 바꿀 수 있어!'],shop:['여기는 가게야. 모은 골드로 간식이랑 물건을 살 수 있어. 갖고 싶은 걸 눌러 봐!'],map:['글자 찾기 길이야! 한 단계를 깰 때마다 도장을 쾅 찍고, 보물상자가 나와!','시작을 눌러 봐!'],home:['여기는 우리 집이야. 아래에 있는 물건을 누르면 집에 놓을 수 있어. 옆으로 밀면 침실이랑 마당도 있어!']};
+async function go(s){if(s!='map')stampAt=null;if(s=='home')note(S,'h');if(s=='shop')note(S,'s');if(s=='words'){Q.mode='w';s='play'}else if(s=='play')Q.mode='f';if(washing){washing=0;pig.wear(S.wear)}locks();screen=s;const my=++screenId;sayId++;hushAll();cap('');document.body.dataset.s=s;document.body.classList.toggle('wm',s=='play'&&Q.mode=='w');clearTiles();parts.splice(0).forEach(p=>scene.remove(p.o));Q.on=0;Q.b=0;mk.busy=0;$('#cards').replaceChildren();$('#word').classList.remove('on');Wr.on=0;unchest();pig.g.rotation.z=0;pig.look(S.care);select(null);$$('dialog[open]').forEach(d=>d.close());
+  const h=s=='home';house.visible=h;stageG.visible=!h;out.position.set(h?9:0,0,0);weather();field.place(s,W/H);place.pig.set(h?homeCam.tx:0,0,h?1.4:0);pig.g.scale.setScalar(h?.56:1);pig.g.rotation.y=0;pig.do('');if(snack){house.remove(snack.g);snack=null}walk={x:homeCam.tx,z:1.4,w:2};showGold();
   if(!bullBusy)place.bull.copy(bullAt(0));
-  if(s=='play'&&S.box){trTry=0;go('treasure')}else if(s=='treasure')treasure();else if(s=='play'){dots();const wm=Q.mode=='w';if(wm?!S.seen.wr:!S.seen.rules){$('#lvl').hidden=true;$('#ask b').textContent='';$('#ask span').textContent='잘 들어 봐';if(!await(wm?guide(WRULES,()=>pig.do('talk')):rules())||my!=screenId)return;S.seen[wm?'wr':'rules']=1;save()}else{guideText=wm?WRULES:RULES()}wm?nextW():next()}
+  pig.g.visible=s!='map';if(s=='map')stageG.visible=false;if((s=='play'||s=='map'&&!stampAt)&&S.box){trTry=0;if(s=='map')Q.mode='f';go('treasure')}else if(s=='map')openMap();else if(s=='treasure')treasure();else if(s=='play'){dots();const wm=Q.mode=='w';if(wm?!S.seen.wr:!S.seen.rules){$('#lvl').hidden=true;$('#ask b').textContent='';$('#ask span').textContent='잘 들어 봐';if(!await(wm?guide(WRULES,()=>pig.do('talk')):rules())||my!=screenId)return;S.seen[wm?'wr':'rules']=1;save()}else{guideText=wm?WRULES:RULES()}wm?nextW():next()}
   else if(s=='lesson')lesson();else if(s=='write'){sizePad();const n=ALL.findIndex(l=>!S.tr[l]);writeAt(S.wi??(n<0?0:n),1) /* 나갔다 와도 쓰던 글자부터 */}else{if(s=='shop')shop();if(s=='home'){build();rooms()}guide(GUIDE[s])}}
 const refresh=()=>{locks();if(pig)dressUp();showGold();if(screen=='home')build();if(screen=='shop')shop()};
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 async function gift(){S.day=today();const my=screenId;document.body.classList.add('gift');SFX.yay();pig.do('happy');hearts(20);earn(20,W/2,H/2);await say('오늘도 왔구나! 선물로 골드 20개!');document.body.classList.remove('gift');return my==screenId}
 const open6=()=>S.done||S.stage>=END,locks=()=>$$('[data-go=words],[data-go=lesson]').forEach(b=>b.classList.toggle('lock',!open6()));
-$$('[data-go]').forEach(b=>b.onclick=async()=>{SFX.tap();pending=false;if(gifting)return;if(b.classList.contains('lock')){SFX.no();pig.do('no');say(`아직 자물쇠로 잠겨 있어! 글자 찾기를 복습까지 모두 깨면 열려. 지금은 ${stepN(S.stage)}야.`);return}if(S.day!=today()){gifting=1;const ok=await gift();gifting=0;if(!ok)return}go(b.dataset.go)});let gifting=0;$('#back').onclick=()=>{SFX.tap();go('start')};
-$('#again').onclick=()=>{SFX.tap();pending=false;if(screen=='play'){if(Q.on)reask()}else if(screen=='write')say(speak(Wr.l));else if(screen=='lesson'&&$('#lesson').classList.contains('free')&&mk.last)say(speak(mk.last));else if(screen=='lesson'&&!$('#lesson').classList.contains('free'))go('lesson');else if(screen=='start')rules();else lines(guideText)};
+$$('[data-go]').forEach(b=>b.onclick=async()=>{SFX.tap();pending=false;if(gifting)return;if(b.classList.contains('lock')){SFX.no();pig.do('no');say(`아직 자물쇠로 잠겨 있어! 글자 찾기를 복습까지 모두 깨면 열려. 지금은 ${stepN(S.stage)}야.`);return}if(S.day!=today()){gifting=1;const ok=await gift();gifting=0;if(!ok)return}go(b.dataset.go=='play'?'map':b.dataset.go)});let gifting=0;$('#back').onclick=()=>{SFX.tap();go(screen=='play'&&Q.mode=='f'?'map':'start')};
+$('#again').onclick=()=>{SFX.tap();pending=false;if(screen=='play'){if(Q.on)reask()}else if(screen=='write')say(speak(Wr.l));else if(screen=='lesson'&&$('#lesson').classList.contains('free')&&mk.last)say(speak(mk.last));else if(screen=='lesson'&&!$('#lesson').classList.contains('free'))go('lesson');else if(screen=='start')rules();else if(screen=='map'&&stampAt);else lines(guideText)};
 $('#ask').onclick=()=>Q.on&&reask();$('#new').onclick=()=>{if(mk.busy)return;SFX.tap();newMk();say('새 글자! 파란 자음을 눌러.')};$('#skip').onclick=()=>{SFX.tap();if($('#lesson').classList.contains('free'))go('lesson');else{screenId++;free()}};
 
 /* ── 기록 옮기기: 다른 주소의 게임으로 골드와 집을 가져간다 ── */
@@ -444,11 +465,15 @@ const gate=async done=>{const my=screenId;if(!isPin(S.pin))await Promise.race([s
 const parents=()=>{const d=$('#pd');d.replaceChildren();const h=el('h2','','부모님 화면');const rows=REVIEW.L.filter(l=>S.stat[l]&&(S.stat[l].ok||S.stat[l].no)).map(l=>[l,S.stat[l].ok,S.stat[l].no]);
   const lb=el('label','','시작할 단계'),se=el('select');se.id='stg';[...STAGES.flatMap(s=>[s,s]),REVIEW].forEach((s,i)=>{const o=el('option');o.value=i;o.textContent=(i<END?stepN(i)+'  ':'')+s.t;se.append(o)});se.value=S.stage;se.onchange=()=>{S.stage=+se.value;S.rd=[];if(S.stage>=END)S.done=1;else if(!rv())cur().L.forEach(l=>S.stat[l]&&(S.stat[l].m=0));save();locks()};lb.append(se);
   const wl=el('label','','한 문제당 보상'),ws=el('select');ws.id='rw';RWS.forEach(n=>{const o=el('option');o.value=n;o.textContent=`골드 ${n}개`;ws.append(o)});ws.value=rw();ws.onchange=()=>{S.rw=+ws.value;save()};wl.append(ws);const wn=el('p','','한 번에 맞히면 모두 주고, 틀릴 때마다 줄어듭니다. 다섯 문제마다 주는 보너스도 함께 커집니다.');
+  const hl=el('label','','배경'),hs=el('select');hs.id='th';for(const[k,n]of Object.entries(THEMES)){const o=el('option');o.value=k;o.textContent=n;hs.append(o)}hs.value=THEMES[S.th]?S.th:'auto';hs.onchange=()=>{S.th=hs.value;save();weather();field.place(screen,W/H)};hl.append(hs);
   const v=el('p','',voice?'이 기기의 한국어 목소리로 읽어 줍니다.':tts?'이 기기에 한국어 목소리가 없어 Claude 목소리로 읽습니다.':'이 기기에서 한국어 목소리를 찾지 못했습니다. 기기 설정의 텍스트 음성 변환에서 한국어를 추가해 주세요.');
   const t=el('div','t'),tb=el('table','','<tr><th>글자</th><th>한 번에 맞힘</th><th>틀린 뒤 맞힘</th></tr>');rows.forEach(r=>{const tr=el('tr');r.forEach(x=>{const c=el('td');c.textContent=x;tr.append(c)});tb.append(tr)});t.append(rows.length?tb:el('p','','아직 기록이 없습니다. 놀이를 시작하면 글자별 기록이 여기에 쌓입니다.'));
   const r=el('div','row'),c=el('button','btn o','엑셀에 붙일 표 복사');c.disabled=!rows.length;c.onclick=async()=>{try{await navigator.clipboard.writeText([['글자','한 번에 맞힘','틀린 뒤 맞힘'],...rows].map(r=>r.join('\t')).join('\n'));c.textContent='복사했습니다'}catch{c.textContent='복사하지 못했습니다'}};const x=el('button','btn b','닫기');x.onclick=()=>d.close();const z=el('button','btn','처음부터 다시');z.id='rs';let sure=0;z.onclick=()=>{if(!sure){sure=1;z.textContent='정말 모두 지울까요?';setTimeout(()=>{sure=0;z.textContent='처음부터 다시'},4000);return}
     stash(S);S={...fresh(),ep:S.ep+1};save();d.close();Q.l=null;Q.q=0;Q.gap=0;refresh();go('start')};
-  const zn=el('p','','"처음부터 다시"는 글자 기록, 골드, 산 물건, 꾸민 집, 비밀번호를 모두 지웁니다.');const g=el('button','btn g','보물상자 미리 보기'),pk=el('label','','미리 볼 보물상자'),ps=el('select');ps.id='pks';SETS.forEach((s,i)=>{const o=el('option');o.value=i;o.textContent=`${i+1}번째  ${s.n} 세트${S.own[s.k[0]]?' (받음)':''}`;ps.append(o)});ps.value=(trN+1)%SETS.length;pk.append(ps);g.onclick=()=>{trTry=1;trN=+ps.value;go('treasure')};const cp=el('button','btn o','비밀번호 바꾸기');cp.onclick=()=>{d.close();askPin('new',parents)};r.append(c,g,cp,z,x);d.append(h,lb,wl,wn,pk,v,t,zn,r,mover(d));d.showModal()};
+  const zn=el('p','','"처음부터 다시"는 글자 기록, 골드, 산 물건, 꾸민 집, 비밀번호를 모두 지웁니다.');const g=el('button','btn g','보물상자 미리 보기'),pk=el('label','','미리 볼 보물상자'),ps=el('select');ps.id='pks';SETS.forEach((s,i)=>{const o=el('option');o.value=i;o.textContent=`${i+1}번째  ${s.n} 세트${S.own[s.k[0]]?' (받음)':''}`;ps.append(o)});ps.value=(trN+1)%SETS.length;pk.append(ps);g.onclick=()=>{trTry=1;trN=+ps.value;go('treasure')};const cp=el('button','btn o','비밀번호 바꾸기');cp.onclick=()=>{d.close();askPin('new',parents)};r.append(c,g,cp,z,x);d.append(h,lb,wl,wn,hl,pk,v,t,zn,r,mover(d));d.showModal()};
+
+/* ── 달력 ── */
+calendar({dialog:$('#cal'),button:$('#calB'),S:()=>S,icon,say,SFX,stepN,END,face:()=>`img/${CHARS[S.ch]?S.ch:'pig'}.webp`,hush:()=>{sayId++;hushAll();cap('')}});
 
 /* ── 개선사항 게시판 ── */
 board({dialog:$('#mailD'),button:$('#mail'),badge:$('#mailN'),moved:$('#moved'),icon,say,SFX,hush:()=>{sayId++;hushAll();cap('')}});
@@ -458,7 +483,7 @@ let last=0,slow=0,fr=0;const queue=[];
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw||.016);T+=dt;
   if(++fr>90&&raw<.5){slow=slow*.97+raw*.03;if(slow>.034&&dpr>1){dpr=Math.max(1,dpr-.25);slow=0;fr=0;size()}}
   if(queue.length)queue.shift()();
-  anims.forEach(a=>a.u(dt));if(!bullBusy)place.bull.lerp(bullAt(Q.b||0),Math.min(1,dt*3.5));
+  field.tick(dt);anims.forEach(a=>a.u(dt));if(!bullBusy)place.bull.lerp(bullAt(Q.b||0),Math.min(1,dt*3.5));
   if(screen=='write')drawPad(dt);if(screen=='home')homePig(dt);if(Tr)trTick(dt);pig.g.position.copy(place.pig);pig.update(dt);bull.g.visible=screen!='home'&&(bullBusy||place.bull.x<7);camera(dt);
   if(bull.g.visible){bull.g.position.copy(place.bull);bull.g.rotation.y=bullBusy?0:-.45;bull.g.scale.setScalar(bullBusy?1:.94);bull.update(dt)}
   for(const o of live){o.b*=Math.exp(-4*dt);const s=1+Math.sin(T*24)*o.b*.09;o.jump=Math.max(0,(o.jump||0)-dt*.7);if(!o.fly){o.g.position.set(o.p.x,(o.p.y||0)+Math.abs(Math.sin(o.jump*Math.PI*3))*o.jump*1.6,o.p.z);o.g.rotation.y+=((o.p.r||0)-o.g.rotation.y)*Math.min(1,dt*12)}const q=o==sel?1.04+Math.sin(T*6)*.012:1;o.g.scale.set(q*(2-s),q*s,q*(2-s))}
@@ -480,4 +505,4 @@ async function arrive(){if(!S.t){try{const o=JSON.parse(await kept());if(good(o)
   for(const f of FONTS.slice(1,4))document.fonts.load(`bold 40px "${f}"`,REVIEW.L.join('')).catch(()=>{}); /* 다른 글꼴은 준비되면 쓴다 */
   synced=cloud();window.claude?.use('tts').then(t=>tts=t).catch(()=>{});
   requestAnimationFrame(t=>{last=t;frame(t);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),450);go('start');if(DROID||!synth)setTimeout(()=>warm('안녕! 딩동댕! 골드 20개야. '+speak(cur().L[0])),1500)})})();
-if(location.hostname=='localhost')window.dbg={say,mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},get S(){return S},Q,go,earn,punch,homeCam,tiles,save,STAGES,get sel(){return sel},live,place};
+if(location.hostname=='localhost')window.dbg={say,field,needOf,usedUp,note,drawMap,get stampAt(){return stampAt},set stampAt(v){stampAt=v},mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},get S(){return S},Q,go,earn,punch,homeCam,tiles,save,STAGES,get sel(){return sel},live,place};

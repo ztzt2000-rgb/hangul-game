@@ -1,6 +1,6 @@
 // 캐릭터: 몸 모양은 모두 같아서 옷이 다 맞는다. 머리 모양과 색(data/<이름>.js), 꼬리, 울음소리만 다르다
 import * as THREE from 'three';
-import {G,load,mesh,grp,ball,tube,at} from './models.js?v=1798804249';
+import {G,load,mesh,grp,ball,tube,at} from './models.js?v=1798889695';
 const wag=(pts,r,c,tip)=>()=>grp(tube(pts,r,c),...(tip?[ball(r*1.25,tip,...pts.at(-1))]:[]));
 // c: 몸 색, hair: 머리털 색, lid: 눈꺼풀 색, arm: [팔, 손] 색, cry: 울음소리 음 [시작, 끝, 길이, 모양]
 export const CHARS={
