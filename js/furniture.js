@@ -1,6 +1,6 @@
 // 집에 놓을 가구 (바닥 y=0, 앞면 +z). tab: 가게에서 보일 칸, k: 집에서 놓이는 방식(room 바닥 · wall 벽 · yard 마당)
 import * as THREE from 'three';
-import {V,ITEMS,mat,mesh,grp,heart,at,box,ball,lathe,cyl,tube,ring} from './models.js?v=1798889695';
+import {V,ITEMS,mat,mesh,grp,heart,at,box,ball,lathe,cyl,tube,ring} from './models.js?v=1798891256';
 const W=0xc58a52,W2=0x8f5a30,CR=0xfffaf0,GOLD=0xf5b51f,PK=0xff8fb8,gold={metalness:.7,roughness:.25},steel={metalness:.6,roughness:.22},glow=c=>({emissive:c,emissiveIntensity:.8}),glass={transparent:true,opacity:.45,roughness:.05};
 const cone=(r,h,c,x,y,z,o)=>mesh(new THREE.ConeGeometry(r,h,28),c,x,y+h/2,z,o),legs=(w,d,h,c,r=.06)=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>cyl(r,r*.75,h,c,a*w,h/2,b*d));
 const knob=(x,y,z,c=GOLD)=>ball(.05,c,x,y,z,null,gold),lift=(g,x,y,z)=>{g.position.set(x,y,z);return g},laid=(m,s)=>at(m,Math.PI/2,0,0,s); // 앞을 보는 원판
@@ -57,3 +57,4 @@ add('yard','yard',{
  snowman:['눈사람',80,()=>grp(ball(.62,0xffffff,0,.55,0),ball(.46,0xffffff,0,1.35,0),ball(.34,0xffffff,0,2,0),at(cone(.07,.36,0xff7a1a,0,1.98,.32),Math.PI/2),...[-1,1].map(s=>ball(.045,0x1c1210,s*.13,2.1,.3)),...[1.5,1.3,.75].map(y=>ball(.05,0x1c1210,0,y,y<1?.61:.45)),at(ring(.32,.09,0xe5484d,0,1.72,0),Math.PI/2),box(.15,.42,.09,0xe5484d,.22,1.5,.36,.03),cyl(.42,.42,.05,0x33383f,0,2.27,0),cyl(.27,.28,.42,0x33383f,0,2.48,0),cyl(.285,.285,.09,0xe5484d,0,2.34,0),...[-1,1].map(s=>tube([[s*.4,1.45,0],[s*.8,1.75,.05],[s*1,1.9,.05]],.035,W2)))],
  mailbox:['빨간 우체통',60,()=>grp(cyl(.42,.46,.14,0x33383f,0,.07,0),cyl(.38,.38,1.3,0xe5322f,0,.78,0),ball(.42,0xe5322f,0,1.43,0,[1,.5,1]),cyl(.43,.43,.08,0xc4241f,0,1.42,0),box(.46,.09,.06,0x1c1210,0,1.15,.37,.02),box(.36,.36,.05,CR,0,.75,.37,.03),(()=>{const h=heart(0xff7fae);h.scale.setScalar(.2);h.position.set(0,.75,.42);return h})())]
 });
+export {cone,legs,knob,lift,laid,sheet,arc,letter,seat,add,gold,steel,glow,glass,W,W2,CR,GOLD,PK};

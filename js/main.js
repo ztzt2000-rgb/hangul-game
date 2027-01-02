@@ -1,24 +1,26 @@
 import * as THREE from 'three';
-import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798889695';
-import {SETS,makeChest,makeKey} from './royal.js?v=1798889695';
-import './story.js?v=1798889695';
-import {SKINS} from './more.js?v=1798889695';
-import './furniture.js?v=1798889695';
-import {CHARS,become} from './chars.js?v=1798889695';
-import {setup as board} from './board.js?v=1798889695';
-import {play,hush,warm} from './voice.js?v=1798889695';
-import {outdoors,seasonOf,THEMES} from './season.js?v=1798889695';
-import {note,setup as calendar,MODES} from './diary.js?v=1798889695';
-import {sometimes} from './cry.js?v=1798889695';
-import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798889695';
-import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798889695';
+import {V,mat,mesh,grp,heart,coin,rboxG,ITEMS,ICONS,WORDM,Pig,Bull,loadAll} from './models.js?v=1798891256';
+import {SETS,makeChest,makeKey} from './royal.js?v=1798891256';
+import './story.js?v=1798891256';
+import {SKINS} from './more.js?v=1798891256';
+import './furniture.js?v=1798891256';
+import './furn2.js?v=1798891256';
+import {ROOMS,makeHouse,piece,sizeOf,roomAt,march,visible,free as okAt,inside,route,onWall,arrange} from './house.js?v=1798891256';
+import {CHARS,become} from './chars.js?v=1798891256';
+import {setup as board} from './board.js?v=1798891256';
+import {play,hush,warm} from './voice.js?v=1798891256';
+import {outdoors,seasonOf,THEMES} from './season.js?v=1798891256';
+import {note,setup as calendar,MODES} from './diary.js?v=1798891256';
+import {sometimes} from './cry.js?v=1798891256';
+import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798891256';
+import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798891256';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,pick=a=>a[R()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=R()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}; // h는 이 파일 안의 고정 글자만 쓴다
 
 /* ── 저장: 이 기기 + 계정(다른 기기에서도 이어하기) ── */
-const KEY='hangul-card-v1',fresh=()=>({v:3,rd:[],mis:{},ch:'pig',cs:{},got:0,done:0,ud:{},log:{},clr:null,th:'auto',rw:10,cnt:0,wb:[],ep:1,gold:0,earned:0,t:0,stage:0,stat:{},own:{},put:[],paper:{},made:{},seen:{},wear:{},care:{},tr:{},st:{},rev:[],day:'',chest:0,box:0,pin:''});
+const KEY='hangul-card-v1',fresh=()=>({v:3,rd:[],mis:{},ch:'pig',cs:{},got:0,done:0,ud:{},log:{},clr:null,th:'auto',rw:10,cnt:0,wb:[],ep:1,gold:0,earned:0,t:0,stage:0,stat:{},own:{},put:[],mv:0,paper:{},made:{},seen:{},wear:{},care:{},tr:{},st:{},rev:[],day:'',chest:0,box:0,pin:''});
 const good=o=>o&&typeof o=='object'&&typeof o.gold=='number'&&Array.isArray(o.put);
 /* v2: 단계가 여섯 개로 바뀌었다. 예전 기록은 자음·모음을 끝낸 데까지 이어 주고, 끝낸 단계마다 보물상자를 준다 */
 const up=o=>{if(!(o.v>=2)){o.stage=Math.min(2,o.stage||0);o.got=o.stage;o.box=(o.box?1:0)+o.stage;o.v=2}if(o.v<3){o.stage=(o.stage||0)*2;o.v=3}if(!o.clr){o.clr={};for(let i=0;i<(o.stage||0);i++)o.clr[i]=1;for(let i=0;i<(o.got||0);i++)o.clr[i*2]=1}return o}; /* v3: 단계마다 복습이 붙어 열두 단계. 짝수 번호가 배우기, 홀수 번호가 복습 */
@@ -86,20 +88,11 @@ const icons=()=>$$('img[data-i]').forEach(i=>{if(!i.src)i.src=icon(i.dataset.i)}
 const field=outdoors(calm),out=field.g;scene.add(out);const weather=()=>field.set(seasonOf(new Date(),S.th),scene);weather();
 const stageG=grp();scene.add(stageG);{const d=mesh(new THREE.CylinderGeometry(2.5,2.7,.35,48),0xf3c987,0,-.18,0),r=mesh(new THREE.TorusGeometry(2.52,.09,12,60),0xe5484d,0,0,0);r.rotation.x=Math.PI/2;stageG.add(d,r)}
 
-/* 집: 거실 · 침실 · 마당 */
-const RW=9,ZB=-3,ZF=2.6,ROOMS=[{n:'거실',x:-9,c:0xf3dfb9},{n:'침실',x:0,c:0xcfdcf0},{n:'마당',x:9}],house=grp();house.visible=false;scene.add(house);
-{for(const r of ROOMS.slice(0,2)){const x=r.x;r.m=clayMat(r.c);const w=(a,b,c,d,e,f)=>{const m=mesh(rboxG(a,b,c,.03),r.m,d,e,f);house.add(m);return m};
-  w(2.6,4.6,.2,x-3.2,2.3,ZB-.1);w(2.6,4.6,.2,x+3.2,2.3,ZB-.1);w(3.84,1.2,.2,x,.6,ZB-.1);w(3.84,.95,.2,x,4.13,ZB-.1);
-  for(const[a,b,c,d]of[[4,.16,0,1.2],[4,.16,0,3.68],[.16,2.6,-1.95,2.44],[.16,2.6,1.95,2.44],[.09,2.5,0,2.44],[3.9,.09,0,2.44]])house.add(mesh(rboxG(a,b,.3,.04),0xfffaf0,x+c,d,ZB));
-  house.add(mesh(rboxG(4.3,.12,.5,.05),0xfffaf0,x,1.14,ZB+.15),mesh(rboxG(RW,.28,.12,.04),0xfffaf0,x,.14,ZB+.04));
-  if(!r.x){house.add(mesh(rboxG(RW,.2,7.2,.05),0xe9d3da,x,-.1,.2))}else for(let i=0;i<10;i++)house.add(mesh(rboxG(RW,.2,.715,.025),[0xc98d55,0xbf824b,0xd29a62][i*2%3],x,-.1,-3.05+i*.72));
-  const roof=mesh(rboxG(RW+.1,.35,7.4,.08),0xe5484d,x,4.78,-3.2);roof.scale.z=.12;house.add(roof)}
- for(const x of[-13.6,-4.5,4.5]){const m=mesh(rboxG(.22,4.6,3,.04),0xf6ead2,x,2.3,-1.6);house.add(m)}
- const p=mesh(rboxG(4,.06,1.6,.03),0xd8cdb8,6.3,.0,1.6);house.add(p)}
-function clayMat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.7})}
+/* 집: 방 일곱 개와 마당 (house.js) */
+const house=makeHouse(field.tree);house.visible=false;scene.add(house);const YARD=7;
 
 /* 캐릭터 */
-let pig,bull,screen='start',screenId=0,T=0;const place={pig:V(),bull:V(8,0,-1)},homeCam={x:-9,tx:-9};
+let pig,bull,screen='start',screenId=0,T=0;const place={pig:V(),bull:V(8,0,-1)};
 const parts=[];
 function hearts(n=14){const p=pig.g.position,s=pig.g.scale.x;for(let i=0;i<n;i++){const h=heart(pick([0xff4d6d,0xff7fae,0xe5383b]));h.position.set(p.x+(R()-.5)*1.4*s,p.y+(1.5+R())*s,p.z+1.1*s);const v=V((R()-.5)*3.2,2.2+R()*2.2,1.2+R()*2.6).multiplyScalar(s);h.castShadow=false;h.scale.setScalar(.001);scene.add(h);parts.push({o:h,v,t:-i*.07,life:1.9,s:(.35+R()*.45)*s,g:-1.2*s,sp:(R()-.5)*4})}}
 const coins=[];
@@ -138,9 +131,9 @@ function fitCards(box,n,maxC){const a=box.getBoundingClientRect();let best=[0,1]
 function size(){W=innerWidth;H=innerHeight;r3.setPixelRatio(dpr);r3.setSize(W,H,false);ocam.right=W;ocam.bottom=-H;ocam.updateProjectionMatrix();field.place(screen,W/H);const f=$('#fx');f.width=W;f.height=H;if(screen=='play'&&Q.n)fitQ();if(screen=='lesson')sizeMk();if(screen=='write')sizePad();if(screen=='map')drawMap();tiles.forEach(t=>t.fit())}
 addEventListener('resize',size);
 const HB=[4.7,4.4];let camK=V(0,2,12),shakeC=0;
-function camera(dt){cam.aspect=W/H;const st=$('#'+screen+' .stage').getBoundingClientRect(),tan=Math.tan(cam.fov*Math.PI/360);let cx=W/2,cy=H/2,look=V(0,2.05,0),d,up=.7;
-  if(screen=='home'){homeCam.x+=(homeCam.tx-homeCam.x)*Math.min(1,dt*7);const top=70,bot=$('#bag').offsetHeight,h=H-top-bot;cy=top+h/2;d=Math.max(5.7/(2*tan)*H/h,Math.min(6.4/(2*tan)*H/W,15));look.set(homeCam.x,2.25,-.6);up=2.1;d+=1}
-  else if(!st.width){d=13}
+function camera(dt){cam.aspect=W/H;const st=$('#'+screen+' .stage').getBoundingClientRect(),cy0=0;let tan=0,cx=W/2,cy=H/2,look=V(0,2.05,0),d,up=.7;
+  if(screen=='home'){homeView(dt);return}cam.fov=32;tan=Math.tan(Math.PI*32/360);
+  if(!st.width){d=13}
   else{cx=st.left+st.width/2;cy=st.top+st.height/2;d=Math.max(HB[0]/(2*tan)*H/st.height,(screen=='treasure'?5.4:HB[1])/(2*tan)*H/st.width);d=Math.min(d,30);look.y=2.0}
   const p=V(look.x,look.y+up,look.z+d);if(shakeC>.01&&!calm)p.add(V((R()-.5)*shakeC,(R()-.5)*shakeC,0));shakeC*=Math.exp(-5*dt);
   cam.position.copy(p);cam.lookAt(look);cam.setViewOffset(W,H,W/2-cx,H/2-cy,W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -217,8 +210,8 @@ async function tap(t){if(!Q.on||t.dead)return;const my=screenId,w=Q.mode=='w',c=
   else{Q.miss++;t.shake=1;SFX.no();if(Q.miss<3){Q.on=0;setTimeout(()=>{if(my==screenId)Q.on=1},350);pig.do('no');Q.b=Q.miss;SFX.step();const b=Q.miss==2?'황소가 온다! ':'',h=(!w&&readQ()?`${Q.way=='readn'?`${iya(name(t.l))}? 아니야.`:`${sound(t.l)}? 아니야.`} `:w?`${t.l}에는 ${has(t.l,Q.w)} 없어. `:tell(t.l)+' ')+b;if(readQ()){Q.sel=null;Q.t.forEach(x=>x.face('say'));say(h+'다시 들어 보고 골라 봐!');return}say(h+(w?wordAsk(Q.w):Q.way=='find'?`${eul(name(Q.l))} 다시 찾아봐! ${sound(Q.l)}!`:'다시! '+question(Q.way,Q.l,Q.fw)),Q.show);if(!Q.show)cap((w?`${t.l}! 여기에는 없어. `:tell(t.l)+' ')+b+'다시 듣고 찾아봐!')}
     else if(Q.miss==3){Q.on=0;if(!w)S.stat[Q.l]??={ok:0,no:0,m:0};cap('');sayId++;hushAll();await punch();if(my!=screenId)return;Q.b=0;Q.on=1;const a=Q.t.find(x=>x.l==Q.l);a.glow=1;Q.sel=readQ()?a:null;say(`괜찮아! 반짝이는 카드가 ${iya(readQ()?voiceOf(Q.l):name(Q.l))}. 눌러 봐!`)}}}
 const WRULES=['단어 찾기야! 내가 말하는 자음이나 모음, 받침이 들어 있는 단어를 찾아서 눌러!','열 문제를 모두 한 번에 맞히면 보물상자를 줄게. 시작!'];
-const me=()=>(CHARS[S.ch]||CHARS.pig).n;
-const RULES=()=>[`안녕! 나는 ${iya(me())}. 글자 찾기 규칙을 알려 줄게.`,'내가 하는 말을 잘 듣고, 맞는 카드를 눌러! 스피커를 누르면 다시 들려줄게.','맞히면 내가 뱃살을 출렁출렁, 하트를 날리고 골드를 줄게!','세 번 틀리면 황소가 나타나서 권투 장갑으로 쾅!','골드를 모으면 가게에서 간식이랑 물건을 사서, 우리 집을 꾸밀 수 있어. 시작!'];
+const myName=()=>(CHARS[S.ch]||CHARS.pig).n;
+const RULES=()=>[`안녕! 나는 ${iya(myName())}. 글자 찾기 규칙을 알려 줄게.`,'내가 하는 말을 잘 듣고, 맞는 카드를 눌러! 스피커를 누르면 다시 들려줄게.','맞히면 내가 뱃살을 출렁출렁, 하트를 날리고 골드를 줄게!','세 번 틀리면 황소가 나타나서 권투 장갑으로 쾅!','골드를 모으면 가게에서 간식이랑 물건을 사서, 우리 집을 꾸밀 수 있어. 시작!'];
 async function rules(){const ok=await guide(RULES(),i=>{if(i==0){pig.do('talk');SFX.oink()}if(i==1)pig.do('talk');if(i==2){pig.do('happy');SFX.boing();hearts(14)}if(i==3){Q.b=2;SFX.step()}if(i==4){Q.b=0;pig.do('happy')}});return ok}
 
 /* ── 글자 만들기 ── */
@@ -273,7 +266,7 @@ $('#wP').onclick=()=>{SFX.tap();writeAt(Wr.i-1)};$('#wN').onclick=()=>{SFX.tap()
 /* ── 가게 ── */
 const CARE=Object.keys(ITEMS).filter(k=>ITEMS[k].max),lv=k=>S.care[k]||0,BATH=3,cleanAll=CARE.reduce((a,k)=>a+ITEMS[k].max,BATH),cleanNow=()=>CARE.reduce((a,k)=>a+Math.min(lv(k),ITEMS[k].max),Math.min(BATH,lv('bath'))); // 목욕(bath)은 집에 놓은 욕조로, 나머지는 집에 놓은 미용 기계로 한다
 const cleanBar=()=>{const n=Math.floor(cleanNow());return[el('span','','깨끗함'),...Array.from({length:cleanAll},(_,i)=>el('i',i<n?'on':''))]};
-const TABS=[['snack','간식','donut'],['care','미용실','bath'],['room','거실과 침실 가구','sofa'],['kitchen','부엌과 욕실','fridge'],['play','놀이방','castle'],['wall','벽','clock'],['yard','마당','trike'],['wear','옷','tee']];let tab='snack';
+const TABS=[['snack','간식','donut'],['care','미용실','bath'],['room','거실 가구','sofa'],['bed','침실 가구','bed'],['study','공부방 가구','desk'],['kitchen','부엌 가구','fridge'],['wash','욕실과 화장실','toilet'],['play','놀이방','castle'],['wall','벽','clock'],['yard','마당','trike'],['wear','옷','tee']];let tab='snack';
 const inTab=k=>!ITEMS[k].gift&&(ITEMS[k].tab||ITEMS[k].k)==tab||(tab=='wall'&&ITEMS[k].k=='paper')||(tab=='care'&&!!ITEMS[k].uses);
 function shop(){$('#tabs').replaceChildren(...TABS.map(([k,n,i])=>{const b=el('button','clay');b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',k==tab);const g=el('img');g.src=itemPic(i);g.alt='';b.append(g);b.onclick=()=>{tab=k;SFX.tap();shop();say(n)};return b}));
   const bar=el('div','clean clay');bar.append(...cleanBar());$('#goods').replaceChildren(...(tab=='care'?[bar]:[]),...Object.keys(ITEMS).filter(inTab).map(k=>{const it=ITEMS[k],b=el('button','clay'+(S.gold<it.p?' no':'')),g=el('img');g.src=itemPic(k);g.alt='';const p=el('span','pr'),c=el('img');c.src=icon('coin');c.alt='골드';p.append(c,String(it.p));b.append(g,it.n,p);if(it.uses){const e=el('em');e.textContent=`${timesOf(k)}번이면 끝 · 하루 한 번`;b.append(e);if(S.own[k]){const o=el('em');o.textContent=S.own[k]+'개 있음';b.append(o)}}else if(S.own[k]){const e=el('em');e.textContent=S.own[k]+'개 있음';b.append(e)}b.onclick=()=>buy(k);return b}))}
@@ -289,7 +282,7 @@ const usedN=k=>S.ud?.d==today()?S.ud.n[k]||0:0,usedUp=o=>o.p.u==today()||usedN(o
 const toss=(f,n,v0,life,s,g=0,at0=V())=>{for(let i=0;i<n;i++){const o=f(i),a=R()*7;o.castShadow=false;o.position.set(Math.cos(a)*1.2,.9+R()*2.4,1+R()*.6).multiplyScalar(at0.x||at0.z?.62:1).add(at0);o.scale.setScalar(.001);scene.add(o);parts.push({o,v:V((R()-.5)*v0,R()*v0*.8+.4,R()*v0*.4),t:-i*.05,life,s:s*(.5+R()*.8),g,sp:(R()-.5)*5})}};
 const bubG=new THREE.SphereGeometry(.5,18,12),bubM=new THREE.MeshPhysicalMaterial({color:0xe8f8ff,transparent:true,opacity:.62,roughness:.05,clearcoat:1}),bubbles=(n,p,s=.42)=>toss(()=>new THREE.Mesh(bubG,bubM),n,1.6,2.4,s,.5,p),sparkle=n=>toss(()=>ICONS.star(),n,3.2,1.5,.42);
 const BUZZ={wart:()=>{tone(90,0,1.6,'sawtooth',.07,260);[.3,.9,1.4].forEach(t=>tone(700,t,.12,'sine',.25,150))},hair:()=>{noise(0,1.6,1800,.25);[.2,.5,.8,1.1,1.4].forEach(t=>noise(t,.06,7000,.4))},brow:()=>[.1,.4,.7,1,1.3].forEach(t=>noise(t,.07,7000,.5)),teeth:()=>[0,.2,.4,.6,.8,1,1.2,1.4].forEach(t=>noise(t,.14,3800,.35)),bath:()=>{for(let i=0;i<16;i++)tone(300+R()*600,i*.11,.1,'sine',.1,1300)},eye:()=>[.4,.9,1.4].forEach(t=>tone(1200,t,.15,'sine',.2,500))};
-function allClean(){if(cleanNow()<cleanAll||S.seen.clean)return 0;S.seen.clean=1;earn(100,W/2,H/2);hearts(34);if(screen!='home')sparkle(24);say(`우와! 완전히 깨끗해졌어! 멋쟁이 ${me()} 완성! 선물로 골드 100개!`);return 1}
+function allClean(){if(cleanNow()<cleanAll||S.seen.clean)return 0;S.seen.clean=1;earn(100,W/2,H/2);hearts(34);if(screen!='home')sparkle(24);say(`우와! 완전히 깨끗해졌어! 멋쟁이 ${myName()} 완성! 선물로 골드 100개!`);return 1}
 
 /* ── 보물상자: 글자 찾기 한 단계, 또는 단어 찾기 열 문제를 모두 한 번에 맞힐 때마다 하나(S.box: 안 연 개수). 열쇠를 자물쇠에 대고, 상자를 한 번 누르면 열린다 ── */
 const back=()=>Q.mode=='w'?'words':'map';let Tr=null,trTry=0,trN=-1; // trTry: 부모님 화면의 미리 보기(선물은 주지 않는다)
@@ -339,55 +332,84 @@ async function openMap(){const my=screenId,f=stampAt;drawMap();if(!f){S.seen.map
   else{earn(rw()*5,cx,cy);await say(`우와! 선물로 골드 ${rw()*5}개! ${f.nx}`);if(my!=screenId)return;stampAt=null;drawMap()}}
 $('#mapGo').onclick=()=>{if(stampAt)return;SFX.tap();go('play')};
 
-/* ── 집 꾸미기 ── */
-const live=[];let sel=null;
-const roomOf=x=>x<-4.5?0:x<4.5?1:2;
-function build(){live.splice(0).forEach(o=>house.remove(o.g));sel=null;S.put.filter(p=>ITEMS[p.k]).forEach(add);[0,1].forEach(i=>ROOMS[i].m.color.setHex(ITEMS[S.paper[i]]?.c??ROOMS[i].c));bag()}
-function add(p){const g=ITEMS[p.k].f();g.position.set(p.x,p.y||0,p.z);g.rotation.y=p.r||0;const o={p,g,wall:ITEMS[p.k].k=='wall',b:0};g.traverse(c=>c.userData.o=o);house.add(g);live.push(o);return o}
+/* ── 집 꾸미기: 1인칭으로 돌아다닌다. 씻거나 먹거나 옷을 입을 때만 3인칭(v3)으로 바뀐다 ── */
+const live=[];let sel=null,seen=new Set([0]),hideO=null;
+const me={x:0,z:3.5,yaw:0,pitch:-.1},EYE=2;let path=null,v3=null,v3k=0,keyM={f:0,t:0};
+const TABROOM={room:0,bed:1,kitchen:2,wash:3,study:5,play:6,yard:YARD},roomFor=k=>{const it=ITEMS[k];return k.startsWith('toilet')||k=='paperbox'?4:it.tab=='care'?3:it.k=='yard'?YARD:it.k=='wall'?0:TABROOM[it.tab]??0};
+/* 새집으로 이사: 놓아 두었던 물건은 알맞은 방으로 옮기고, 빈 방이 쓸쓸하지 않게 첫 가구를 선물한다 */
+function moveIn(){S.mv=1;for(const k of['rug','sofa','bed','desk','chair','sink','toilet2','washstand','toybox'])if(!S.own[k]){S.own[k]=1;S.put.push({k})}
+  S.put=arrange(S.put.filter(p=>ITEMS[p.k]).map(p=>({k:p.k,room:roomFor(p.k),u:p.u})).sort((a,b)=>sizeOf(b.k)[0]-sizeOf(a.k)[0]));const o=S.paper,n={};for(const i of[0,1])if(o[i])n[i]=o[i];S.paper=n;save()}
+function enter(){Object.assign(me,{x:0,z:3.5,yaw:0,pitch:-.1});path=null;seen=visible(me.x,me.z,0,1);ROOMS.forEach((r,i)=>r.g.visible=seen.has(i))}
+function build(){live.splice(0).forEach(o=>house.remove(o.g));sel=null;S.put.filter(p=>ITEMS[p.k]).forEach(add);ROOMS.forEach((r,i)=>r.m?.color.setHex(ITEMS[S.paper[i]]?.c??r.c));bag()}
+function add(p){const g=piece(p.k);g.position.set(p.x,p.y||0,p.z);g.rotation.y=p.r||0;const o={p,g,wall:ITEMS[p.k].k=='wall',b:0,room:roomAt(p.x,p.z)};g.traverse(c=>c.userData.o=o);house.add(g);live.push(o);return o}
 const left=k=>(S.own[k]||0)-S.put.filter(p=>p.k==k).length;
 function bag(){const b=$('#bag');b.replaceChildren();for(const k of Object.keys(ITEMS)){const n=left(k);if(n<=0)continue;const e=el('button'),g=el('img');g.src=itemPic(k);g.alt='';e.setAttribute('aria-label',ITEMS[k].n);e.append(g);if(S.wear[ITEMS[k].a]==k)e.style.background='#ffd98a';if(n>1){const i=el('i');i.textContent=n;e.append(i)}e.onclick=()=>use(k);b.append(e)}
-  if(!b.children.length){const p=el('p'),y=el('button','btn b'),g=el('img');g.src=icon('shop');g.alt='';y.append(g,'가게 가기');y.onclick=()=>go('shop');p.append(y);b.append(p)}}
+  const y=el('button','btn b'),g=el('img');g.src=icon('shop');g.alt='';y.append(g,'가게 가기');y.onclick=()=>go('shop');if(!b.children.length){const p=el('p');p.append(y);b.append(p)}}
 let snack=null;
-function use(k){const it=ITEMS[k],x=homeCam.tx;SFX.tap();if(it.k=='snack'){if(snack)return;S.own[k]--;save();bag();const g=it.f(),px=Math.max(x-2.5,Math.min(x+2.5,place.pig.x+(place.pig.x>x?-1.5:1.5)));g.position.set(px,5,1.4);g.scale.setScalar(.9);house.add(g);snack={g,t:0,s:0};say(`${it.n}! 냠냠, 고마워!`);return}
-  if(it.k=='wear'){const on=S.wear[it.a]==k;if(on)delete S.wear[it.a];else S.wear[it.a]=k;save();pig.wear(S.wear);bag();pig.do('happy');SFX.merge();hearts(8);say(on?`${it.n} 벗었다!`:`${it.n}! 나 어때? 멋지지?`);return}
-  const r=roomOf(x);if(it.k=='paper'){if(r==2){say('벽지는 방 안에 붙일 수 있어.');return}const old=S.paper[r];S.own[k]--;if(old)S.own[old]=(S.own[old]||0)+1;S.paper[r]=k;save();ROOMS[r].m.color.setHex(it.c);bag();SFX.merge();say(`${ROOMS[r].n} 벽이 예뻐졌다!`);return}
-  if(it.k=='wall'&&r==2){say('이건 방 벽에 걸 수 있어.');return}
-  const p={k,x:+(x+(R()-.5)*1.5).toFixed(2),z:it.k=='wall'?ZB+.12:k=='rug'?.2:-.6+R(),y:it.k=='wall'?3:0,r:0};if(it.k=='wall')p.x=x+(R()<.5?-3:3)*Math.min(1,W/H);S.put.push(p);save();const o=add(p);o.b=1;select(o);bag();SFX.boing();say(`${it.n}! 손가락으로 끌어서 옮겨 봐.`)}
+/* 거울처럼 내 모습 보기: 앞이 넓게 트인 쪽에서 비춘다. s초 뒤에 다시 1인칭으로 */
+const wallAt=(x,z,dx,dz,r,g=.8)=>Math.max(.8,Math.min(Math.abs(dx)<1e-6?1e9:((dx>0?r.x1-g:r.x0+g)-x)/dx,Math.abs(dz)<1e-6?1e9:((dz>0?r.z1-g:r.z0+g)-z)/dz));
+function front(p,a){const r=roomAt(p.x,p.z);let b=null;for(const q of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2,3.1]){const t=a+q,d=Math.min(5,wallAt(p.x,p.z,Math.sin(t),Math.cos(t),ROOMS[r]));if(!b||d>b.d+.4){b={a:t,d}}if(d>=4.4)break}return{...b,r}}
+function mirror(s=3,a=me.yaw+Math.PI){[me.x,me.z]=inside(me.x,me.z,roomAt(me.x,me.z),1.1);place.pig.set(me.x,0,me.z);const f=front(place.pig,a);v3={p:place.pig,a:f.a,d:f.d,until:s?T+s:Infinity};pig.g.rotation.y=f.a;path=null}
+const fwd=()=>[-Math.sin(me.yaw),-Math.cos(me.yaw)];
+function use(k){const it=ITEMS[k];if(washing)return;SFX.tap();if(it.k=='snack'){if(snack)return;S.own[k]--;save();bag();mirror(5);const g=it.f(),a=pig.g.rotation.y;g.position.set(me.x+Math.sin(a)*1.1,4,me.z+Math.cos(a)*1.1);g.scale.setScalar(.9);house.add(g);snack={g,t:0,s:0};say(`${it.n}! 냠냠, 고마워!`);return}
+  if(it.k=='wear'){const on=S.wear[it.a]==k;if(on)delete S.wear[it.a];else S.wear[it.a]=k;save();pig.wear(S.wear);bag();mirror(4);pig.do('happy');SFX.merge();hearts(8);say(on?`${it.n} 벗었다!`:`${it.n}! 나 어때? 멋지지?`);return}
+  v3=null;const r=roomAt(me.x,me.z);if(it.k=='paper'){if(r==YARD){say('벽지는 방 안에 붙일 수 있어.');return}const old=S.paper[r];S.own[k]--;if(old)S.own[old]=(S.own[old]||0)+1;S.paper[r]=k;save();ROOMS[r].m.color.setHex(it.c);bag();SFX.merge();say(`${ROOMS[r].n} 벽이 예뻐졌다!`);return}
+  if(it.k=='wall'&&r==YARD){say('이건 방 벽에 걸 수 있어.');return}
+  const[fx_,fz]=fwd(),sz=sizeOf(k);let p;if(it.k=='wall'){const w=onWall(r,V(me.x,EYE,me.z),V(fx_,.12,fz),sz[0]);p={k,x:+w.x.toFixed(2),z:+w.z.toFixed(2),y:+w.y.toFixed(2),r:w.r};me.pitch=.05}
+  else{const half=Math.max(sz[0],sz[2])/2,d=Math.max(2.2,Math.min(2.6+half,march(me.x,me.z,fx_,fz,null,1)-half-.3)),[x,z]=inside(me.x+fx_*d,me.z+fz*d,r,Math.min(half,1.6)+.2);p={k,x:+x.toFixed(2),z:+z.toFixed(2),y:0,r:Math.round(me.yaw/(Math.PI/4))*Math.PI/4};me.pitch=-.2}
+  S.put.push(p);save();const o=add(p);o.b=1;if(Math.hypot(p.x-me.x,p.z-me.z)<half_(o)+.9){const q=half_(o)+1.3-Math.hypot(p.x-me.x,p.z-me.z),X=me.x-fx_*q,Z=me.z-fz*q;if(okAt(X,Z)){me.x=X;me.z=Z}}select(o);bag();SFX.boing();say(`${it.n}! 손가락으로 끌어서 옮겨 봐.`)}
+const half_=o=>{const s=o.g.userData.size;return Math.max(s[0],s[2])/2};
 function select(o){sel=o;$('#tool').classList.toggle('on',!!o);if(o)washBtn();if(o)$('#tTurn').style.display=o.wall?'none':''}
 $('#tTurn').onclick=()=>{if(!sel)return;sel.p.r=((sel.p.r||0)+Math.PI/4)%(Math.PI*2);sel.b=1;SFX.tap();save()};
 $('#tBox').onclick=()=>{if(!sel)return;S.put.splice(S.put.indexOf(sel.p),1);house.remove(sel.g);live.splice(live.indexOf(sel),1);select(null);save();bag();SFX.tap();say('상자에 넣었어.')};
-$('#tOk').onclick=()=>{select(null);SFX.yay();pig.do('happy')};
+$('#tOk').onclick=()=>{select(null);SFX.yay()};
 /* 집에서 씻고 꾸미기: 욕조·샤워 부스·목욕 기계에 들어간다. 기계마다 하루에 한 번 */
 const inTub=k=>k=='tub'||k=='bath';let washing=0;
 function washBtn(){const k=sel?.p.k,it=ITEMS[k],b=$('#tWash');b.hidden=!it?.uses;if(b.hidden)return;const n=needOf(k),u=usedUp(sel);b.classList.toggle('o',!n||u);b.querySelector('span').textContent=!n?'깨끗해!':u?'내일 또!':`${it.max?'쓰기':'씻기'} ${n}번 남음`}
 /* 오늘 아직 쓸 수 있는 다른 기계 */
 const another=()=>live.find(o=>ITEMS[o.p.k].uses&&!usedUp(o)&&needOf(o.p.k)>0);
 const later=()=>{const a=another();return a?`오늘은 ${it_n(a.p.k)} 써 볼까?`:'내일 또 만나자!'};
-$('#tWash').onclick=()=>{const o=sel,k=o?.p.k,it=ITEMS[k];if(!it?.uses||washing)return;SFX.tap();if(!needOf(k)){pig.do('happy');say(it.max?DONE[k]:'벌써 반짝반짝 깨끗해! 지저분해지면 또 씻자.');return}
-  if(usedUp(o)){SFX.no();pig.do('no');say(`이건 오늘 벌써 썼어! 하루에 한 번만 쓸 수 있어. ${later()}`);return}(it.max?treat:wash)(o)};
+$('#tWash').onclick=()=>{const o=sel,k=o?.p.k,it=ITEMS[k];if(!it?.uses||washing)return;SFX.tap();if(!needOf(k)){say(it.max?DONE[k]:'벌써 반짝반짝 깨끗해! 지저분해지면 또 씻자.');return}
+  if(usedUp(o)){SFX.no();say(`이건 오늘 벌써 썼어! 하루에 한 번만 쓸 수 있어. ${later()}`);return}(it.max?treat:wash)(o)};
 const DONE={wart:'혹이 모두 사라졌어! 매끈매끈!',hair:'머리가 아주 멋져졌어!',brow:'눈썹이 깔끔해졌어!',teeth:'이가 새하얗게 반짝여!',eye:'눈이 초롱초롱해졌어!'};
-/* 미용 기계: 앞으로 걸어가면 기계가 제자리에서 날아와 한 단계 손질해 주고 돌아간다. at은 몸에 대는 자리(몸 크기 1 기준) */
+/* 3인칭으로 바꿔 씻는 모습을 보여 준다. 기계 앞이 트인 쪽에서 비추고, 사이를 가리는 가구는 잠깐 감춘다 */
+function show(o,c){const r=o.p.r||0,h=o.g.userData.size,rm=ROOMS[roomAt(c.x,c.z)];let f=null;for(const q of[0,.3,-.3,.55,-.55,.8,-.8,1.05,-1.05]){const d=Math.min(5.5,wallAt(c.x,c.z,Math.sin(r+q),Math.cos(r+q),rm,.4)),v=d-Math.abs(q)*.5;if(!f||v>f.v+.05)f={a:r+q,d,v}}v3={p:c,a:f.a,d:f.d,until:Infinity,o,k:Math.max(1.15,h[1]/2.7),near:h[2]*.25};path=null;select(null);if(snack){house.remove(snack.g);snack=null}}
+const spotBy=(o,d)=>{const r=o.p.r||0,i=roomAt(o.p.x,o.p.z),[x,z]=inside(o.p.x+Math.sin(r)*d,o.p.z+Math.cos(r)*d,i,.7);return V(x,0,z)};
+/* 다 씻으면 기계에서 조금 떨어져, 가구에 가리지 않는 자리에 선다 */
+const back1=(F,o)=>{const r=ROOMS[roomAt(o.p.x,o.p.z)],L=live.filter(l=>!l.wall&&l.g.userData.size[1]>.3),a=o.p.r||0;let b=-1e9;me.x=F.x;me.z=F.z;
+  for(let x=r.x0+.7;x<=r.x1-.69;x+=.4)for(let z=r.z0+.7;z<=r.z1-.69;z+=.4){const dx=x-o.p.x,dz=z-o.p.z,d=Math.hypot(dx,dz)||1;let v=-Math.abs(d-half_(o)-2.6)+(dx*Math.sin(a)+dz*Math.cos(a))/d*.8;
+    for(const l of L){const e=Math.hypot(l.p.x-x,l.p.z-z)-half_(l);if(e<.45)v-=6-e;if(l==o)continue;const t=((l.p.x-o.p.x)*dx+(l.p.z-o.p.z)*dz)/d/d;if(t>0&&t<1&&Math.hypot(o.p.x+dx*t-l.p.x,o.p.z+dz*t-l.p.z)<half_(l)+.1)v-=2}
+    if(v>b){b=v;me.x=x;me.z=z}}
+  me.yaw=Math.atan2(-(o.p.x-me.x),-(o.p.z-me.z));me.pitch=-.15};
+/* 미용 기계: 기계가 날아와 한 단계 손질해 주고 돌아간다. at은 몸에 대는 자리(몸 크기 1 기준, 캐릭터가 보는 쪽이 앞) */
 const SPOT={wart:[2.1,0,1],hair:[1.25,0,-.35],brow:[.95,1.9,1.15],teeth:[.75,.55,1.35],eye:[.95,1.9,1.15]};
-async function treat(o){const k=o.p.k,it=ITEMS[k],my=screenId,ok=()=>my==screenId&&live.includes(o);washing=1;select(null);if(snack){house.remove(snack.g);snack=null}const p=place.pig,A=p.clone(),F=V(Math.max(-12.5,Math.min(12.5,o.p.x-.4)),0,Math.min(ZF,Math.max(1,o.p.z+1.6))),z=pig.g.scale.x;homeCam.tx=Math.max(-10,Math.min(10,F.x));
-  const talk=say(it.say);pig.do('walk');await anim(Math.min(1.6,.3+A.distanceTo(F)*.2),q=>{p.lerpVectors(A,F,q);pig.g.rotation.y=Math.atan2(F.x-A.x,Math.abs(F.z-A.z)+.6)*(1-q)});if(!ok())return;pig.do('scared');
-  const g=o.g,from=g.position.clone(),near=V(...SPOT[k]).multiplyScalar(z).add(F),small=k=='brow'||k=='teeth'||k=='eye';o.fly=1;SFX.whoosh();await anim(.6,q=>{const e=1-(1-q)**3;g.position.lerpVectors(from,near,e);g.position.y+=Math.sin(q*Math.PI)*.5;g.rotation.y=(o.p.r||0)*(1-e)});if(!ok())return;
-  useUp(o);S.care[k]=Math.min(it.max,lv(k)+1);save();BUZZ[k]();await anim(1.9,q=>{g.position.set(near.x+(small?Math.sin(q*26)*.14:Math.sin(q*70)*.03),near.y+(small?Math.sin(q*40)*.04:0),near.z);g.rotation.y=0;pig.g.rotation.z=Math.sin(q*60)*.012});if(!ok())return;pig.g.rotation.z=0;
-  pig.look(S.care);SFX.merge();pig.do('happy');SFX.yay();SFX.oink();hearts(10);await anim(.55,q=>{g.position.lerpVectors(near,from,q*q);g.rotation.y=(o.p.r||0)*q});if(!ok())return;o.fly=0;washing=0;walk={x:F.x,z:F.z,w:3};await talk;if(!ok()||washing)return;
+async function treat(o){const k=o.p.k,it=ITEMS[k],my=screenId,ok=()=>my==screenId&&live.includes(o);washing=1;const p=place.pig,z=pig.g.scale.x,F=spotBy(o,half_(o)+1.3);p.set(me.x,0,me.z);if(roomAt(p.x,p.z)!=roomAt(F.x,F.z))p.copy(F);const A=p.clone();show(o,F);const a=v3.a;
+  const talk=say(it.say);pig.do('walk');await anim(Math.min(1.4,.3+A.distanceTo(F)*.2),q=>{p.lerpVectors(A,F,q);pig.g.rotation.y=a});if(!ok())return;pig.do('scared');
+  const g=o.g,from=g.position.clone(),s=SPOT[k],near=V(s[0]*Math.cos(a)+s[2]*Math.sin(a),s[1],-s[0]*Math.sin(a)+s[2]*Math.cos(a)).multiplyScalar(z).add(F),small=k=='brow'||k=='teeth'||k=='eye',r0=o.p.r||0;o.fly=1;SFX.whoosh();await anim(.6,q=>{const e=1-(1-q)**3;g.position.lerpVectors(from,near,e);g.position.y+=Math.sin(q*Math.PI)*.5;g.rotation.y=r0+(a-r0)*e});if(!ok())return;
+  useUp(o);S.care[k]=Math.min(it.max,lv(k)+1);save();BUZZ[k]();await anim(1.9,q=>{const w=small?Math.sin(q*26)*.14:Math.sin(q*70)*.03;g.position.set(near.x+w*Math.cos(a),near.y+(small?Math.sin(q*40)*.04:0),near.z-w*Math.sin(a));g.rotation.y=a;pig.g.rotation.z=Math.sin(q*60)*.012});if(!ok())return;pig.g.rotation.z=0;
+  pig.look(S.care);SFX.merge();pig.do('happy');SFX.yay();SFX.oink();hearts(10);await anim(.55,q=>{g.position.lerpVectors(near,from,q*q);g.rotation.y=a+(r0-a)*q});if(!ok())return;o.fly=0;await talk;if(!ok())return;await wait(900);if(!ok())return;washing=0;back1(F,o);v3=null;
   if(allClean())return;const n=needOf(k);say(n?`조금 더 깨끗해졌어! ${n}번 더 하면 끝이야! 이 기계는 하루에 한 번만 쓸 수 있어. 내일 또 해 줘!`:DONE[k])}
-async function wash(o){const k=o.p.k,my=screenId,ok=()=>my==screenId&&live.includes(o);washing=1;select(null);if(snack){house.remove(snack.g);snack=null}const p=place.pig,r=o.p.r||0,A=p.clone(),F=V(o.p.x+Math.sin(r)*1.7,0,Math.min(ZF+.2,o.p.z+Math.cos(r)*1.7)),I=V(o.p.x,inTub(k)?.3:.14,o.p.z+(k=='washbot'?.15:0));homeCam.tx=Math.max(-10,Math.min(10,o.p.x));
-  say(`${it_n(k)}에 들어가서 씻자!`);pig.do('walk');const d=A.distanceTo(F);await anim(Math.min(1.6,.3+d*.2),q=>{p.lerpVectors(A,F,q);pig.g.rotation.y=Math.atan2(F.x-A.x,Math.abs(F.z-A.z)+.6)*(1-q)});if(!ok())return;pig.do('');pig.wear({});SFX.boing();await anim(.5,q=>{p.lerpVectors(F,I,q);p.y=I.y*q+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35);pig.g.rotation.y=r*q});if(!ok())return;
-  useUp(o);S.care.bath=Math.min(BATH,lv('bath')+(WASH[k]||1));S.care.bw=1;save();SFX.step();BUZZ.bath();noise(0,1.9,1100,.25);bubbles(34,V(o.p.x,0,o.p.z),.3);pig.do('happy');const old=pig.g.rotation.y;await anim(2.2,q=>{o.b=Math.max(o.b,.35);pig.g.rotation.y=old+(inTub(k)?Math.sin(q*18)*.25:q*Math.PI*4);if(q>.5)pig.look(S.care)});if(!ok())return;pig.g.rotation.y=old;BUZZ.bath();bubbles(14,V(o.p.x,0,o.p.z),.26);
-  SFX.boing();await anim(.5,q=>{p.lerpVectors(I,F,q);p.y=I.y*(1-q)+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35)});if(!ok())return;p.y=0;pig.wear(S.wear);washing=0;walk={x:F.x,z:Math.max(.9,F.z),w:3};pig.do('happy');SFX.yay();hearts(10);const n=needOf(k);if(allClean()){return}say(n?`아, 개운해! 조금 깨끗해졌어! ${n}번 더 씻으면 반짝반짝해져! 여기는 하루에 한 번만 씻을 수 있어. ${later()}`:'아, 개운해! 반짝반짝 깨끗해졌어!')}
+async function wash(o){const k=o.p.k,my=screenId,ok=()=>my==screenId&&live.includes(o);washing=1;const p=place.pig,r=o.p.r||0,F=spotBy(o,half_(o)*.7+1.1),I=V(o.p.x+Math.sin(r)*(k=='washbot'?.15:0),inTub(k)?.3:.14,o.p.z+Math.cos(r)*(k=='washbot'?.15:0));p.set(me.x,0,me.z);if(roomAt(p.x,p.z)!=roomAt(F.x,F.z))p.copy(F);const A=p.clone(),C=V(o.p.x,0,o.p.z);show(o,C);
+  say(`${it_n(k)}에 들어가서 씻자!`);pig.do('walk');await anim(Math.min(1.4,.5+A.distanceTo(F)*.2),q=>{p.lerpVectors(A,F,q);pig.g.rotation.y=r+Math.PI*(1-q)*.8});if(!ok())return;pig.do('');pig.wear({});SFX.boing();await anim(.5,q=>{p.lerpVectors(F,I,q);p.y=I.y*q+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35);pig.g.rotation.y=r});if(!ok())return;
+  useUp(o);S.care.bath=Math.min(BATH,lv('bath')+(WASH[k]||1));S.care.bw=1;save();SFX.step();BUZZ.bath();noise(0,1.9,1100,.25);bubbles(34,C,.3);pig.do('happy');await anim(2.2,q=>{o.b=Math.max(o.b,.35);pig.g.rotation.y=r+(inTub(k)?Math.sin(q*18)*.25:q*Math.PI*4);if(q>.5)pig.look(S.care)});if(!ok())return;pig.g.rotation.y=r;BUZZ.bath();bubbles(14,C,.26);
+  SFX.boing();await anim(.5,q=>{p.lerpVectors(I,F,q);p.y=I.y*(1-q)+Math.sin(q*Math.PI)*(inTub(k)?1.1:.35)});if(!ok())return;p.y=0;pig.wear(S.wear);pig.do('happy');SFX.yay();hearts(10);pig.g.rotation.y=v3.a;const n=needOf(k);const t=allClean()?0:say(n?`아, 개운해! 조금 깨끗해졌어! ${n}번 더 씻으면 반짝반짝해져! 여기는 하루에 한 번만 씻을 수 있어. ${later()}`:'아, 개운해! 반짝반짝 깨끗해졌어!');
+  await wait(2600);if(!ok())return;washing=0;back1(F,o);v3=null}
 const it_n=k=>ITEMS[k].n;
-const rc=new THREE.Raycaster(),ndc=e=>new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/H*2),floorP=new THREE.Plane(V(0,1,0),0),wallP=new THREE.Plane(V(0,0,1),-ZB-.12);let drag=null;
+const rc=new THREE.Raycaster(),ndc=e=>new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/H*2),floorP=new THREE.Plane(V(0,1,0),0);let drag=null;
 const hitPig=()=>rc.intersectObject(pig.body).length>0;
 cv.addEventListener('pointerdown',e=>{rc.setFromCamera(ndc(e),cam);if(screen=='treasure'&&trDown(e))return;if(screen!='home'){if(pig&&!bullBusy&&hitPig()){pig.jiggle(1.3);SFX.boing();SFX.oink();if(screen=='start')who()}return}
-  cv.setPointerCapture(e.pointerId);const h=rc.intersectObjects(live.map(o=>o.g),true)[0],ph=rc.intersectObject(pig.body)[0];
-  if(washing)return;if(ph&&(!h||ph.distance<h.distance)){pig.jiggle(1.5);pig.do('happy');SFX.boing();SFX.oink();hearts(5);drag=null;who();return}
-  if(h){const o=h.object.userData.o,q=V();if(sel!=o)SFX.tap();select(o);rc.ray.intersectPlane(o.wall?wallP:floorP,q);drag={o,off:o.g.position.clone().sub(q),m:0}}else drag={x:e.clientX,c:homeCam.tx,m:0,t:performance.now()}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;drag.m+=Math.abs(e.movementX||1);if(drag.o){rc.setFromCamera(ndc(e),cam);const q=V(),o=drag.o;if(!rc.ray.intersectPlane(o.wall?wallP:floorP,q))return;q.add(drag.off);o.p.x=Math.max(-13,Math.min(o.wall?4:13,q.x));if(o.wall){o.p.y=Math.max(.9,Math.min(4.1,q.y))}else o.p.z=Math.max(ZB+.7,Math.min(ZF,q.z));const ex=e.clientX/W;if(ex<.07||ex>.93)homeCam.tx=Math.max(-9.5,Math.min(9.5,homeCam.tx+(ex<.5?-.12:.12)))}
-  else homeCam.tx=Math.max(-10,Math.min(10,drag.c-(e.clientX-drag.x)/W*(W/H)*8.5))});
-const drop=()=>{if(!drag)return;if(drag.o){if(drag.m>3)save();else react(drag.o)}else if(drag.m<6)select(null);rooms();drag=null};cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+  if(washing)return;cv.setPointerCapture(e.pointerId);if(v3k>.5){if(v3&&hitPig()){pig.jiggle(1.5);SFX.boing();SFX.oink();who()}else if(!snack)v3=null;drag=null;return}
+  const d=rc.ray.direction,fl=Math.hypot(d.x,d.z)||1e-6,far=march(me.x,me.z,d.x/fl,d.z/fl)/fl,h=rc.intersectObjects(live.filter(o=>o.g.visible).map(o=>o.g),true)[0],o=h&&h.distance<far+.4?h.object.userData.o:null;
+  if(o&&o==sel){const q=V();if(o.wall){drag={o,m:0}}else{rc.ray.intersectPlane(floorP,q);drag={o,off:q.lengthSq()?o.g.position.clone().sub(q):V(),m:0,far:!q.lengthSq()}}}else drag={tap:o,x:e.clientX,y:e.clientY,yaw:me.yaw,pitch:me.pitch,m:0,ray:rc.ray.clone(),far:far*fl,fl}});
+const clampP=v=>Math.max(-.75,Math.min(.6,v));
+cv.addEventListener('pointermove',e=>{if(!drag||screen!='home')return;drag.m+=Math.abs(e.movementX||1)+Math.abs(e.movementY||0);
+  if(drag.o){if(drag.m<6)return;rc.setFromCamera(ndc(e),cam);const o=drag.o,rm=roomAt(me.x,me.z);drag.ex=e.clientX/W;if(o.wall){const w=onWall(rm==YARD?o.room:rm,cam.position,rc.ray.direction,o.g.userData.size[0]);if(w){Object.assign(o.p,{x:+w.x.toFixed(2),y:+w.y.toFixed(2),z:+w.z.toFixed(2),r:w.r});o.g.rotation.y=w.r}}
+    else{const q=V(),d=rc.ray.direction,fl=Math.hypot(d.x,d.z)||1e-6;if(!rc.ray.intersectPlane(floorP,q)||q.distanceTo(cam.position)>16)q.set(cam.position.x+d.x/fl*8,0,cam.position.z+d.z/fl*8);if(!drag.far)q.add(drag.off);const dx=q.x-me.x,dz=q.z-me.z,L=Math.hypot(dx,dz)||1,mx=march(me.x,me.z,dx/L,dz/L,null,1)-.4,t=Math.min(L,mx),x=me.x+dx/L*t,z=me.z+dz/L*t,i=roomAt(x,z),s=o.g.userData.size,[X,Z]=inside(x,z,i,Math.min(1.5,Math.min(s[0],s[2])/2)+.16);o.p.x=+X.toFixed(2);o.p.z=+Z.toFixed(2)}o.room=roomAt(o.p.x,o.p.z);return}
+  if(drag.m<6)return;if(path)path.look=0;const k=(W>H?1.5:1.25)/Math.min(W,900);me.yaw=drag.yaw+(e.clientX-drag.x)*k*1.25;me.pitch=clampP(drag.pitch+(e.clientY-drag.y)*k)});
+const drop=e=>{if(!drag||screen!='home'){drag=null;return}const g=drag;drag=null;if(g.o){if(g.m>=6)save();else react(g.o);return}if(g.m>=10||e.type=='pointercancel')return;
+  if(g.tap){if(sel!=g.tap)SFX.tap();select(g.tap);react(g.tap);return}if(sel){select(null);return}
+  /* 바닥을 누르면 그 자리로 걸어간다. 벽이나 먼 곳을 누르면 그쪽으로 갈 수 있는 데까지 */
+  const q=V(),d=g.ray.direction;let L=g.ray.intersectPlane(floorP,q)?Math.hypot(q.x-me.x,q.z-me.z):99;L=Math.max(0,Math.min(L,march(me.x,me.z,d.x/g.fl,d.z/g.fl,null,1)-.7,14));if(L>.4){SFX.step();walkTo(me.x+d.x/g.fl*L,me.z+d.z/g.fl*L)}};cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
 const NOTE=[262,294,330,349,392,440,494,523];let song=0;
 function react(o){o.b=1;const k=o.p.k,m=(c,f)=>o.g.traverse(x=>x.isMesh&&x.material.emissive&&f(x));
   if(k=='piano'){const n=[4,4,5,5,4,4,2,4,4,2,2,1];for(let i=0;i<4;i++)tone(NOTE[n[(song*4+i)%12]],i*.24,.4,'triangle',.2);song++}
@@ -411,26 +433,54 @@ function react(o){o.b=1;const k=o.p.k,m=(c,f)=>o.g.traverse(x=>x.isMesh&&x.mater
   else if(k=='tramp'||k=='ballpit'){o.jump=1;SFX.boing()}
   else if(k=='slide'){tone(1100,0,.6,'sine',.14,300)}
   else SFX.boing()}
-function rooms(){$('#rooms').replaceChildren(...ROOMS.map((r,i)=>{const b=el('button','clay');b.textContent=r.n;b.setAttribute('aria-pressed',roomOf(homeCam.tx)==i);b.onclick=()=>{homeCam.tx=r.x;SFX.tap();rooms();say(r.n)};return b}))}
-let walk={x:-9,z:1.4,w:2};
-function homePig(dt){const p=place.pig;if(washing)return;if(snack){const s=snack,g=s.g;s.t+=dt;if(!s.s){g.position.y=Math.max(0,5-s.t*s.t*9);const dx=g.position.x-p.x,d=Math.abs(dx);if(d>1.05){p.x+=Math.sign(dx)*Math.min(d,dt*3.6);p.z+=(1.3-p.z)*dt*3;pig.g.rotation.y+=((dx>0?1:-1)*.9-pig.g.rotation.y)*dt*8;if(pig.mood!='walk')pig.do('walk')}else if(g.position.y==0){s.s=1;s.t=0;pig.do('eat');SFX.munch()}}
-    else{const e=Math.min(1,s.t/1.2),f=pig.g.rotation.y;g.position.lerp(V(p.x+Math.sin(f)*.62,1.05,p.z+Math.cos(f)*.75),dt*8);g.scale.setScalar(.7*(1-Math.floor(e*3)/3));if(e==1){house.remove(g);snack=null;hearts(18);SFX.boing();SFX.oink()}}return}
-  const lim=2.6;if(Math.abs(walk.x-homeCam.tx)>lim+1.5){walk.x=homeCam.tx+(R()-.5)*2;walk.w=0}
-  if((walk.w-=dt)<0){const dx=walk.x-p.x,dz=walk.z-p.z,d=Math.hypot(dx,dz);if(d>.1){const sp=Math.min(d,dt*(d>5?7:1.5));p.x+=dx/d*sp;p.z+=dz/d*sp;if(pig.mood!='walk'&&pig.mood!='happy')pig.do('walk');const a=Math.max(-1.1,Math.min(1.1,Math.atan2(dx,Math.max(.2,Math.abs(dz)))));pig.g.rotation.y+=(a-pig.g.rotation.y)*Math.min(1,dt*6)}else{if(pig.mood=='walk')pig.do('');walk={x:homeCam.tx+(R()-.5)*2*lim*Math.min(1,W/H),z:.9+R()*1.3,w:2.5+R()*4}}}else{if(pig.mood=='walk')pig.do('');pig.g.rotation.y+=(0-pig.g.rotation.y)*Math.min(1,dt*4)}}
+let roomB=-1;function rooms(){roomB=roomAt(me.x,me.z);const f=$('#meB img');f.src=`img/${CHARS[S.ch]?S.ch:'pig'}.webp`;const R_=$('#rooms');R_.replaceChildren(...ROOMS.map((r,i)=>{const b=el('button','clay');b.textContent=r.n;b.setAttribute('aria-pressed',roomB==i);b.onclick=()=>{if(washing)return;SFX.tap();toRoom(i);say(r.n+'!')};return b}));const a=R_.children[roomB];R_.scrollLeft=a.offsetLeft-(R_.clientWidth-a.offsetWidth)/2}
+/* 걷기: 문을 지나는 길을 따라간다. 가구는 돌아가고, 꽉 막히면 그냥 지나간다 */
+function walkTo(x,z,yaw,pitch){const L=route(me.x,me.z,x,z);let n=0,a=[me.x,me.z];for(const b of L){n+=Math.hypot(b[0]-a[0],b[1]-a[1]);a=b}path={L,yaw,pitch,look:1,v:Math.max(3.6,n/2.6),stuck:0,best:1e9};v3=null}
+function toRoom(i){const[x,z,y]=ROOMS[i].at;select(null);if(calm){Object.assign(me,{x,z,yaw:y,pitch:-.1});path=null;return}walkTo(x,z,y,-.1)}
+const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*Math.min(1,k)};
+function step(dx,dz,ghost){let x=me.x+dx,z=me.z+dz;if(!okAt(x,z)){if(okAt(x,me.z))z=me.z;else if(okAt(me.x,z))x=me.x;else{x=me.x;z=me.z}}
+  if(!ghost)for(const o of live){if(o.wall||o==drag?.o)continue;const s=o.g.userData.size;if(s[1]<.3)continue;const r=o.p.r||0,c=Math.cos(r),n=Math.sin(r),b=o.g.userData.b,X=x-o.p.x,Z=z-o.p.z;let lx=X*c-Z*n-(b.min.x+b.max.x)/2,lz=X*n+Z*c-(b.min.z+b.max.z)/2;const hx=s[0]/2+.38,hz=s[2]/2+.38;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
+    const ax=hx-Math.abs(lx),az=hz-Math.abs(lz),sp=Math.hypot(dx,dz);if(ax<az){lx=Math.sign(lx||1)*hx;lz+=Math.sign(lz||1)*sp*.9}else{lz=Math.sign(lz||1)*hz;lx+=Math.sign(lx||1)*sp*.9}lx+=(b.min.x+b.max.x)/2;lz+=(b.min.z+b.max.z)/2;const nx=o.p.x+lx*c+lz*n,nz=o.p.z-lx*n+lz*c;if(okAt(nx,nz)){x=nx;z=nz}else if(!okAt(x,z)){x=me.x;z=me.z}}
+  me.x=x;me.z=z}
+let bob=0,vT=0;
+function homeTick(dt){if(!v3&&!washing){
+    if(drag?.o&&drag.m>=6&&drag.ex!=null&&(drag.ex<.08||drag.ex>.92))me.yaw+=(drag.ex<.5?1:-1)*dt*1.1;
+    if(keyM.f||keyM.t){path=null;me.yaw+=keyM.t*dt*1.9;if(keyM.f){const[a,b]=fwd();step(a*keyM.f*dt*3.6,b*keyM.f*dt*3.6);bob+=dt*9}}
+    else if(path&&!path.done){const p=path,[x,z]=p.L[0],dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz),end=p.L.length==1;if(d<(end?.12:.35)||p.stuck>2.2){p.L.shift();p.best=1e9;p.stuck=0;if(!p.L.length){if(p.yaw!=null)path={L:null,...p,done:1,t:0};else path=null}}
+      else{if(d<p.best-.02){p.best=d;p.stuck=Math.max(0,p.stuck-dt)}else p.stuck+=dt;const s=Math.min(d,dt*p.v);step(dx/d*s,dz/d*s,p.stuck>.9);bob+=dt*9;if(p.look&&d>.6)me.yaw=turn(me.yaw,Math.atan2(-dx,-dz),dt*5);if(p.look)me.pitch+=(-.08-me.pitch)*Math.min(1,dt*3)}
+      if(path?.done){path.t+=dt;me.yaw=turn(me.yaw,path.yaw,dt*6);if(path.t>.9)path=null}}
+    const r=roomAt(me.x,me.z);if(r!=roomB)rooms();place.pig.set(me.x,0,me.z)}
+  if(v3&&T>v3.until&&!snack)v3=null;
+  if(snack){const s=snack,g=s.g,p=place.pig,f=pig.g.rotation.y;s.t+=dt;if(!s.s){g.position.y=Math.max(.3,4-s.t*s.t*7);if(g.position.y<=.3&&s.t>1){s.s=1;s.t=0;pig.do('eat');SFX.munch()}}else{const e=Math.min(1,s.t/1.2);g.position.lerp(V(p.x+Math.sin(f)*.72,1.05,p.z+Math.cos(f)*.72),dt*8);g.scale.setScalar(.7*(1-Math.floor(e*3)/3)+.001);if(e==1){house.remove(g);snack=null;hearts(18);SFX.boing();SFX.oink();if(v3)v3.until=T+2.2}}}
+  $('#meB').setAttribute('aria-pressed',!!v3&&!washing);document.body.classList.toggle('busy',!!washing)}
+/* 카메라: 1인칭(눈높이)과 3인칭 사이를 부드럽게 오간다 */
+const fit3=(u,w)=>{if(v3)fit3.d=v3.d-(v3.near||0),fit3.s=v3.k||1;const d=(fit3.d||5),k=fit3.s||1;return Math.min(86,Math.max(38,Math.atan(Math.max(1.75*k/(d*u),1.35*k/(d*w)))*360/Math.PI))};
+function homeView(dt){v3k+=((v3?1:0)-v3k)*Math.min(1,dt*(calm?60:7));if(!v3&&v3k<.01)v3k=0;const top=H<481?60:120,bot=$('#bag').offsetHeight;if(bot!=homeView.b)document.body.style.setProperty('--bag',(homeView.b=bot)+'px');const cy=(top+H-bot)/2,wide=W/H;cam.fov=(wide>1?54:70)*(1-v3k)+fit3((H-bot-top)/H,wide)*v3k;
+  const w=calm?0:Math.sin(bob)*.035,P=V(me.x,EYE+w,me.z),c=Math.cos(me.pitch),L=V(me.x-Math.sin(me.yaw)*c,EYE+w+Math.sin(me.pitch),me.z-Math.cos(me.yaw)*c);
+  if(v3)v3.last={x:v3.p.x+Math.sin(v3.a)*v3.d,z:v3.p.z+Math.cos(v3.a)*v3.d,X:v3.p.x,Z:v3.p.z},homeView.q=v3.last;const q=homeView.q;if(v3k&&q){P.lerp(V(q.x,2.3,q.z),v3k);L.lerp(V(q.X,1.5,q.Z),v3k)}
+  if(shakeC>.01&&!calm)P.add(V((R()-.5)*shakeC*.4,(R()-.5)*shakeC*.4,0));shakeC*=Math.exp(-5*dt);
+  cam.position.copy(P);cam.lookAt(L);cam.setViewOffset(W,H,0,H/2-cy,W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const yaw=Math.atan2(-(L.x-P.x),-(L.z-P.z)),half=Math.min(1.5,Math.atan(Math.tan(cam.fov*Math.PI/360)*Math.max(.7,wide))+.25);seen=visible(P.x,P.z,yaw,half);ROOMS.forEach((r,i)=>r.g.visible=seen.has(i));pig.g.visible=v3k>.3;
+  hideO=null;if(v3k>.3&&q)for(const o of live){if(o==v3?.o||o.wall){o.hid=0;continue}const dx=q.X-P.x,dz=q.Z-P.z,l=dx*dx+dz*dz||1,t=((o.p.x-P.x)*dx+(o.p.z-P.z)*dz)/l,e=Math.hypot(P.x+dx*t-o.p.x,P.z+dz*t-o.p.z),h=half_(o);o.hid=t>-.1&&t<.97&&e<h+.55&&o.g.userData.size[1]>.3}else for(const o of live)o.hid=0;
+  const tx=P.x-Math.sin(yaw)*4,tz=P.z-Math.cos(yaw)*4;key.target.position.set(tx,0,tz);key.position.set(tx-4,9,tz+7);if(fr%3==0)r3.shadowMap.needsUpdate=true}
+$('#meB').onclick=()=>{if(washing||snack)return;SFX.tap();if(v3)v3=null;else{select(null);mirror(0);pig.do('happy');say('이게 나야! 나를 누르면 친구를 바꿀 수 있어.')}};
+for(const[id,f,t]of[['kF',1,0],['kB',-1,0],['kL',0,1],['kR',0,-1]]){const b=$('#'+id),on=e=>{e.preventDefault();if(washing)return;v3=null;keyM={f,t};try{b.setPointerCapture(e.pointerId)}catch{}},off=()=>{keyM={f:0,t:0}};b.addEventListener('pointerdown',on);for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
+const KEYS={ArrowUp:['f',1],ArrowDown:['f',-1],ArrowLeft:['t',1],ArrowRight:['t',-1],w:['f',1],s:['f',-1],a:['t',1],d:['t',-1]};
+addEventListener('keydown',e=>{const k=KEYS[e.key];if(k&&screen=='home'&&!washing&&!$('dialog[open]')){v3=null;keyM[k[0]]=k[1];e.preventDefault()}});addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)keyM[k[0]]=0});addEventListener('blur',()=>keyM={f:0,t:0});
 
 /* ── 캐릭터 바꾸기: 산 옷은 함께 쓰고, 입은 옷과 깨끗해진 정도는 캐릭터마다 따로 (S.cs) ── */
 async function dressUp(){const k=CHARS[S.ch]?S.ch:'pig';if(pig.ch!=k){try{if(!await become(pig,k,()=>S.ch==k||!CHARS[S.ch]))return}catch{if(S.ch!=k)return;setCh(pig.ch||'pig');say('친구를 데려오지 못했어. 조금 있다가 다시 눌러 줘!');return}}pig.look(S.care);pig.wear(washing?{}:S.wear)}
 function setCh(k){S.cs[S.ch]={wear:S.wear,care:S.care};const o=S.cs[k]||{};S.ch=k;S.wear=o.wear||{};S.care=o.care||{};save()}
 function who(){const d=$('#who');if(d.open||Tr||washing)return;const g=el('div','grid');g.append(...Object.keys(CHARS).map(k=>{const b=el('button','clay'),i=el('img');i.src=`img/${k}.webp`;i.alt='';b.append(i,CHARS[k].n);b.setAttribute('aria-pressed',k==S.ch);b.onclick=()=>{d.close();SFX.tap();if(k!=S.ch)swap(k)};return b}));const x=el('button','btn b','닫기');x.onclick=()=>{d.close();SFX.tap()};d.replaceChildren(el('h2','','누구랑 놀까?'),g,x);d.showModal();say('누구랑 놀까? 친구를 골라 봐!')}
-async function swap(k){const my=screenId;setCh(k);SFX.whoosh();await dressUp();if(S.ch!=k||pig.ch!=k)return;if(my!=screenId)return;if(screen=='home'){bag();hearts(8)}else sparkle(18);pig.do('happy');SFX.merge();SFX.oink();say(`안녕! 나는 ${iya(me())}!${Object.keys(S.wear).length?'':' 나도 씻겨 주고 옷도 입혀 줘!'}`)}
+async function swap(k){const my=screenId;setCh(k);SFX.whoosh();await dressUp();if(S.ch!=k||pig.ch!=k)return;if(my!=screenId)return;if(screen=='home'){bag();rooms();mirror(3.5);hearts(8)}else sparkle(18);pig.do('happy');SFX.merge();SFX.oink();say(`안녕! 나는 ${iya(myName())}!${Object.keys(S.wear).length?'':' 나도 씻겨 주고 옷도 입혀 줘!'}`)}
 
 /* ── 화면 전환 ── */
-const GUIDE={start:['안녕! 글자 찾기를 누르면 시작이야. 나를 누르면 다른 친구로 바꿀 수 있어!'],shop:['여기는 가게야. 모은 골드로 간식이랑 물건을 살 수 있어. 갖고 싶은 걸 눌러 봐!'],map:['글자 찾기 길이야! 한 단계를 깰 때마다 도장을 쾅 찍고, 보물상자가 나와!','시작을 눌러 봐!'],home:['여기는 우리 집이야. 아래에 있는 물건을 누르면 집에 놓을 수 있어. 옆으로 밀면 침실이랑 마당도 있어!']};
+const GUIDE={start:['안녕! 글자 찾기를 누르면 시작이야. 나를 누르면 다른 친구로 바꿀 수 있어!'],shop:['여기는 가게야. 모은 골드로 간식이랑 물건을 살 수 있어. 갖고 싶은 걸 눌러 봐!'],map:['글자 찾기 길이야! 한 단계를 깰 때마다 도장을 쾅 찍고, 보물상자가 나와!','시작을 눌러 봐!'],home:['여기는 우리 집이야. 바닥을 누르면 걸어가고, 옆으로 밀면 둘러볼 수 있어.','위에 있는 방 이름을 누르면 그 방으로 가. 아래에 있는 물건을 누르면 집에 놓을 수 있어!']};
 async function go(s){if(s!='map')stampAt=null;if(s=='home')note(S,'h');if(s=='shop')note(S,'s');if(s=='words'){Q.mode='w';s='play'}else if(s=='play')Q.mode='f';if(washing){washing=0;pig.wear(S.wear)}locks();screen=s;const my=++screenId;sayId++;hushAll();cap('');document.body.dataset.s=s;document.body.classList.toggle('wm',s=='play'&&Q.mode=='w');clearTiles();parts.splice(0).forEach(p=>scene.remove(p.o));Q.on=0;Q.b=0;mk.busy=0;$('#cards').replaceChildren();$('#word').classList.remove('on');Wr.on=0;unchest();pig.g.rotation.z=0;pig.look(S.care);select(null);$$('dialog[open]').forEach(d=>d.close());
-  const h=s=='home';house.visible=h;stageG.visible=!h;out.position.set(h?9:0,0,0);weather();field.place(s,W/H);place.pig.set(h?homeCam.tx:0,0,h?1.4:0);pig.g.scale.setScalar(h?.56:1);pig.g.rotation.y=0;pig.do('');if(snack){house.remove(snack.g);snack=null}walk={x:homeCam.tx,z:1.4,w:2};showGold();
+  const h=s=='home';house.visible=h;stageG.visible=!h;out.position.set(0,0,h?10:0);out.rotation.y=h?Math.PI:0;weather();field.place(s,W/H);if(!h)place.pig.set(0,0,0);r3.shadowMap.autoUpdate=!h;pig.g.scale.setScalar(h?.56:1);pig.g.rotation.y=0;pig.do('');if(snack){house.remove(snack.g);snack=null}v3=null;v3k=0;path=null;showGold();
   if(!bullBusy)place.bull.copy(bullAt(0));
   pig.g.visible=s!='map';if(s=='map')stageG.visible=false;if((s=='play'||s=='map'&&!stampAt)&&S.box){trTry=0;if(s=='map')Q.mode='f';go('treasure')}else if(s=='map')openMap();else if(s=='treasure')treasure();else if(s=='play'){dots();const wm=Q.mode=='w';if(wm?!S.seen.wr:!S.seen.rules){$('#lvl').hidden=true;$('#ask b').textContent='';$('#ask span').textContent='잘 들어 봐';if(!await(wm?guide(WRULES,()=>pig.do('talk')):rules())||my!=screenId)return;S.seen[wm?'wr':'rules']=1;save()}else{guideText=wm?WRULES:RULES()}wm?nextW():next()}
-  else if(s=='lesson')lesson();else if(s=='write'){sizePad();const n=ALL.findIndex(l=>!S.tr[l]);writeAt(S.wi??(n<0?0:n),1) /* 나갔다 와도 쓰던 글자부터 */}else{if(s=='shop')shop();if(s=='home'){build();rooms()}guide(GUIDE[s])}}
+  else if(s=='lesson')lesson();else if(s=='write'){sizePad();const n=ALL.findIndex(l=>!S.tr[l]);writeAt(S.wi??(n<0?0:n),1) /* 나갔다 와도 쓰던 글자부터 */}else{if(s=='shop')shop();if(s=='home'){const mv=!S.mv;if(mv)moveIn();enter();build();rooms();if(mv){guide(['새집으로 이사했어! 방이 일곱 개나 있어.','첫 가구는 선물이야! 바닥을 누르면 걸어가고, 옆으로 밀면 둘러볼 수 있어.']);return}}guide(GUIDE[s])}}
 const refresh=()=>{locks();if(pig)dressUp();showGold();if(screen=='home')build();if(screen=='shop')shop()};
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 async function gift(){S.day=today();const my=screenId;document.body.classList.add('gift');SFX.yay();pig.do('happy');hearts(20);earn(20,W/2,H/2);await say('오늘도 왔구나! 선물로 골드 20개!');document.body.classList.remove('gift');return my==screenId}
@@ -484,10 +534,14 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
   if(++fr>90&&raw<.5){slow=slow*.97+raw*.03;if(slow>.034&&dpr>1){dpr=Math.max(1,dpr-.25);slow=0;fr=0;size()}}
   if(queue.length)queue.shift()();
   field.tick(dt);anims.forEach(a=>a.u(dt));if(!bullBusy)place.bull.lerp(bullAt(Q.b||0),Math.min(1,dt*3.5));
-  if(screen=='write')drawPad(dt);if(screen=='home')homePig(dt);if(Tr)trTick(dt);pig.g.position.copy(place.pig);pig.update(dt);bull.g.visible=screen!='home'&&(bullBusy||place.bull.x<7);camera(dt);
+  if(screen=='write')drawPad(dt);if(screen=='home')homeTick(dt);if(Tr)trTick(dt);pig.g.position.copy(place.pig);if(screen!='home'||pig.g.visible)pig.update(dt);bull.g.visible=screen!='home'&&(bullBusy||place.bull.x<7);camera(dt);
   if(bull.g.visible){bull.g.position.copy(place.bull);bull.g.rotation.y=bullBusy?0:-.45;bull.g.scale.setScalar(bullBusy?1:.94);bull.update(dt)}
-  for(const o of live){o.b*=Math.exp(-4*dt);const s=1+Math.sin(T*24)*o.b*.09;o.jump=Math.max(0,(o.jump||0)-dt*.7);if(!o.fly){o.g.position.set(o.p.x,(o.p.y||0)+Math.abs(Math.sin(o.jump*Math.PI*3))*o.jump*1.6,o.p.z);o.g.rotation.y+=((o.p.r||0)-o.g.rotation.y)*Math.min(1,dt*12)}const q=o==sel?1.04+Math.sin(T*6)*.012:1;o.g.scale.set(q*(2-s),q*s,q*(2-s))}
-  if(sel){const b=new THREE.Box3().setFromObject(sel.g),p=V((b.min.x+b.max.x)/2,b.max.y,b.max.z).project(cam),e=$('#tool'),tw=e.offsetWidth/2+8;e.style.left=Math.max(tw,Math.min(W-tw,(p.x+1)/2*W))+'px';e.style.top=Math.max(128,Math.min(H-220,(1-p.y)/2*H-84))+'px'}
+  for(const o of live){o.b*=Math.exp(-4*dt);const s=1+Math.sin(T*24)*o.b*.09;o.jump=Math.max(0,(o.jump||0)-dt*.7);o.g.visible=seen.has(o.room)&&o!=hideO&&!o.hid;if(!o.fly){o.g.position.set(o.p.x,(o.p.y||0)+Math.abs(Math.sin(o.jump*Math.PI*3))*o.jump*1.6,o.p.z);o.g.rotation.y+=((o.p.r||0)-o.g.rotation.y)*Math.min(1,dt*12)}const q=o==sel?1.04+Math.sin(T*6)*.012:1;o.g.scale.set(q*(2-s),q*s,q*(2-s))}
+  if(sel&&screen=='home'){ // 단추는 가구를 가리지 않는 자리에: 위, 안 되면 아래, 안 되면 옆
+    const b=new THREE.Box3().setFromObject(sel.g),p=b.getCenter(V()).project(cam),e=$('#tool'),tw=e.offsetWidth/2+8,low=H<481,t0=low?100:170,t1=H-(low?150:300);let l=W,r=0,t=H,d=0;
+    for(let i=0;i<8;i++){const q=V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(cam);if(q.z>1)continue;const x=(q.x+1)/2*W,y=(1-q.y)/2*H;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);d=Math.max(d,y)}
+    let x=(p.x+1)/2*W,y=t-76;if(y<t0){y=t0;if(d+8<=t1)y=Math.max(t0,d+8);else if(W-r>2*tw)x=r+tw;else if(l>2*tw)x=l-tw}
+    e.style.visibility=p.z<1?'':'hidden';e.style.left=Math.max(tw,Math.min(W-tw,x))+'px';e.style.top=Math.min(t1,y)+'px'}
   for(let i=parts.length;i--;){const p=parts[i];p.t+=dt;if(p.t<0)continue;p.v.y+=p.g*dt;p.o.position.addScaledVector(p.v,dt);p.o.rotation.y+=p.sp*dt;p.o.scale.setScalar(p.s*Math.min(1,p.t*6)*Math.min(1,(p.life-p.t)*3)+.001);if(p.t>p.life){scene.remove(p.o);parts.splice(i,1)}}
   tiles.forEach(t=>{t.up(dt);t.g.visible=!bullBusy});
   for(let i=coins.length;i--;){const c=coins[i];c.t+=dt*1.15;if(c.t<0)continue;const p=Math.min(1,c.t),e=p*p*(3-2*p);c.o.position.set(c.x0+(c.x1-c.x0)*e,-(c.y0+(c.y1-c.y0)*e-Math.sin(p*Math.PI)*70),260);c.o.scale.setScalar(44*Math.min(1,p*8)*(1-p*.35));c.o.rotation.y+=dt*9;if(p==1){over.remove(c.o);coins.splice(i,1)}}
@@ -505,4 +559,4 @@ async function arrive(){if(!S.t){try{const o=JSON.parse(await kept());if(good(o)
   for(const f of FONTS.slice(1,4))document.fonts.load(`bold 40px "${f}"`,REVIEW.L.join('')).catch(()=>{}); /* 다른 글꼴은 준비되면 쓴다 */
   synced=cloud();window.claude?.use('tts').then(t=>tts=t).catch(()=>{});
   requestAnimationFrame(t=>{last=t;frame(t);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),450);go('start');if(DROID||!synth)setTimeout(()=>warm('안녕! 딩동댕! 골드 20개야. '+speak(cur().L[0])),1500)})})();
-if(location.hostname=='localhost')window.dbg={say,field,needOf,usedUp,note,drawMap,get stampAt(){return stampAt},set stampAt(v){stampAt=v},mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},get S(){return S},Q,go,earn,punch,homeCam,tiles,save,STAGES,get sel(){return sel},live,place};
+if(location.hostname=='localhost')window.dbg={say,field,needOf,usedUp,note,drawMap,get stampAt(){return stampAt},set stampAt(v){stampAt=v},mk,become,CHARS,get pig(){return pig},Wr,react,wash,treat,pick:o=>select(o),who,swap,get washing(){return washing},next,nextW,tap,WL,wordQs,REVIEW,ALL,SETS,ITEMS,pic:k=>itemPic(k),get Tr(){return Tr},cam,peek:n=>{trTry=1;trN=n;go('treasure')},me,walkTo,toRoom,use,mirror,get path(){return path},ROOMS,house,r3,seenRooms:()=>[...seen],get S(){return S},Q,go,earn,punch,tiles,save,STAGES,get sel(){return sel},live,place,arrange,sizeOf};

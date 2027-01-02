@@ -62,7 +62,7 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 @media(max-height:480px){#spa{padding-bottom:36px;gap:6px}#spaOk{min-height:46px;font-size:18px}.clean{padding:3px 14px 8px;font-size:16px}.clean i{width:15px;height:15px}}
 #treasure{grid-template:minmax(0,1fr) auto/minmax(0,1fr);justify-items:center;gap:10px;padding-bottom:62px}#treasure .stage{width:100%}#trOk{visibility:hidden}#trOk.on{visibility:visible}
 @media(max-height:480px){#treasure{padding:56px 14px 36px;gap:4px}#trOk{min-height:44px;font-size:18px}}
-@media(min-width:481px){#tabs{gap:8px}#tabs button{width:clamp(44px,calc((100% - 56px)/8),76px)}#tabs img{max-width:100%;object-fit:contain}}
+@media(min-width:481px){#tabs{gap:8px}#tabs button{width:clamp(44px,calc((100% - 82px)/11),76px)}#tabs img{max-width:100%;object-fit:contain}}
 #pks{max-width:100%}
 #pin{width:min(360px,94vw)}#pin p{margin:0 0 8px;font-size:18px}#pin .dots{display:flex;gap:14px;justify-content:center;align-items:center;height:40px}#pin .dots i{width:24px;height:24px;border-radius:50%;background:#e7d3ae;box-shadow:inset 0 2px 3px #b98f5b}#pin .dots i.on{background:#e5484d;box-shadow:inset 0 3px 3px #ff9d9d}#pin .dots b{font-size:32px;font-weight:400}
 #pin .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}#pin .keys button{min-height:58px;font-size:28px;touch-action:manipulation}#pin .keys button:last-child{font-size:20px}#pin .row [hidden]{display:none}#pin .shake{animation:pinno .35s}@keyframes pinno{25%{transform:translateX(-10px)}50%{transform:translateX(10px)}75%{transform:translateX(-6px)}}@media(prefers-reduced-motion:reduce){#pin .shake{animation:none}}
@@ -91,6 +91,12 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 #buy .how{margin:4px 0 0;font-size:19px;color:#7a5334}
 @media(max-height:480px){#map{padding:66px 14px 40px;gap:4px}#mapGo{min-height:46px;font-size:20px}#calB{top:130px;min-height:40px;font-size:16px}#calB img{width:30px;height:30px}#cal{width:min(780px,96vw);padding:8px 14px 12px}#cal[open]{display:grid;grid-template:auto minmax(0,1fr) auto/1.25fr 1fr;column-gap:14px}#cal .top{grid-column:1/3;margin:0 0 4px}#cal h2{font-size:22px}#cal .top .btn{width:38px;height:38px}#cal .g{gap:3px;align-content:start}#cal .g button{aspect-ratio:auto;height:37px;font-size:15px}#cal .d{margin:0;overflow:auto;touch-action:pan-y}#cal .row{margin-top:6px}#cal .row .btn{min-height:40px;font-size:18px}#cal .g{grid-row:2/4}}
 @media(prefers-reduced-motion:reduce){.node.now,.stamp.hit,.thud,.ch.pop{animation:none}}
+/* 1인칭 집 */
+#rooms{justify-content:flex-start;overflow-x:auto;touch-action:pan-x;pointer-events:auto;padding:2px 12px 12px;scrollbar-width:none}#rooms::-webkit-scrollbar{display:none}#rooms button{flex:none;white-space:nowrap;box-shadow:inset 0 3px 3px #fff,inset 0 -5px 6px #e7cda2,0 4px 0 var(--edge)}#rooms button:first-child{margin-left:auto}#rooms button:last-child{margin-right:auto}
+#meB{position:absolute;right:12px;bottom:calc(var(--bag,112px) + 14px);width:72px;height:72px;padding:5px;border-radius:50%}#meB img{width:100%;height:100%;border-radius:50%}#meB[aria-pressed=true]{background:#ffd98a}
+#keys{position:absolute;left:12px;bottom:calc(var(--bag,112px) + 14px);display:grid;grid-template-columns:repeat(3,58px);gap:8px}#keys .btn{width:58px;height:54px;min-height:0;padding:4px 8px 8px;border-radius:18px;touch-action:none;opacity:.94}#keys img{width:34px;height:34px;margin:0}#kF{grid-area:1/2}#kL{grid-area:2/1}#kB{grid-area:2/2}#kR{grid-area:2/3}
+body.busy #keys,body.busy #meB,body.busy #rooms{visibility:hidden}
+@media(max-height:480px){#rooms{top:10px;left:136px;right:150px;padding:0 4px 10px}#rooms button{padding:4px 12px 8px;font-size:18px;min-height:42px}#meB{width:60px;height:60px}#keys{grid-template-columns:repeat(3,50px);gap:6px}#keys .btn{width:50px;height:44px}#keys img{width:28px;height:28px}}
 </style></head>
 <body data-s="start">
 <canvas id="c" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
@@ -107,7 +113,7 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 <section class="scr" id="write"><div class="stage"></div><div class="side" style="grid-template-rows:minmax(0,1fr) auto"><div id="padw"><canvas id="pad" class="clay" aria-label="글자 따라 쓰는 판"></canvas></div><div class="acts"><button class="btn b ic" id="wP" aria-label="앞 글자"><img data-i="back" alt=""></button><button class="btn o" id="wR">다시 쓰기</button><button class="btn b ic" id="wN" aria-label="다음 글자"><img data-i="back" alt="" style="transform:scaleX(-1)"></button></div></div></section>
 <section class="scr" id="shop"><div class="stage"></div><div id="tabs"></div><div id="goods"></div></section>
 <section class="scr" id="treasure"><div class="stage"></div><button class="btn g" id="trOk"><img data-i="ok" alt="">고마워!</button></section>
-<section class="scr" id="home"><div class="stage"></div><div id="bag" class="clay"></div><div id="rooms"></div></section>
+<section class="scr" id="home"><div class="stage"></div><div id="bag" class="clay"></div><div id="rooms"></div><button id="meB" class="clay" aria-label="내 모습 보기"><img alt=""></button><div id="keys"><button class="btn b" id="kL" aria-label="왼쪽으로 돌기"><img data-i="back" alt=""></button><button class="btn b" id="kF" aria-label="앞으로 가기"><img data-i="back" alt="" style="transform:rotate(90deg)"></button><button class="btn b" id="kB" aria-label="뒤로 가기"><img data-i="back" alt="" style="transform:rotate(-90deg)"></button><button class="btn b" id="kR" aria-label="오른쪽으로 돌기"><img data-i="back" alt="" style="transform:scaleX(-1)"></button></div></section>
 </main>
 <div id="tool"><button class="btn b" id="tWash"><img data-i="wash" alt=""><span></span></button><button class="btn b ic" id="tTurn" aria-label="돌리기"><img data-i="turn" alt=""></button><button class="btn o ic" id="tBox" aria-label="상자에 넣기"><img data-i="box" alt=""></button><button class="btn g ic" id="tOk" aria-label="다 됐어요"><img data-i="ok" alt=""></button></div>
 <div id="word" class="clay" aria-hidden="true"><img alt=""><b></b></div>
@@ -118,5 +124,5 @@ dialog{border:0;color:inherit;max-width:min(560px,94vw);max-height:92dvh;padding
 <dialog id="mailD" class="clay" aria-label="개선사항 게시판"></dialog>
 <dialog id="cal" class="clay" aria-label="달력"></dialog>
 <dialog id="pin" class="clay" aria-label="부모님 비밀번호"></dialog>
-<script type="module" src="js/main.js?v=1798889695"></script>
+<script type="module" src="js/main.js?v=1798891256"></script>
 </body></html>
