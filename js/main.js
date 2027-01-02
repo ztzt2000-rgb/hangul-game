@@ -7,6 +7,7 @@ import './furniture.js?v=1798804249';
 import {CHARS,become} from './chars.js?v=1798804249';
 import {setup as board} from './board.js?v=1798804249';
 import {play,hush,warm} from './voice.js?v=1798804249';
+import {sometimes} from './cry.js?v=1798889490';
 import {inApp,leave,fromHash,keep,kept} from './out.js?v=1798804249';
 import {CON,VOW,DBL,STAGES,REVIEW,JOIN,make,split,eul,iya,iga,sound,name,kind,heard,speak,askText,FIRST,WAYS,question,alike,meet,tell,WL,wordQs,wordAsk,WORDS,STROKES} from './hangul.js?v=1798804249';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,pick=a=>a[R()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -209,6 +210,7 @@ async function tap(t){if(!Q.on||t.dead)return;const my=screenId,w=Q.mode=='w',c=
     Q.t.forEach(x=>x!=t&&x.kill());t.to(c.left+c.width/2,c.top+c.height/2,Math.min(w?280:230,c.width*(w?.7:.5),c.height*.8),.4);
     if(Q.miss<3){pig.do('happy');SFX.boing();hearts(16)}[0,1,2,3].forEach(SFX.coin);if(!w)S.combo=(S.combo||0)+(Q.miss<3?1:0);muddy();earn(g,t.x,t.y);dots();if(!bullBusy)Q.b=0;
     const wd=!w&&WORDS[Q.l];if(wd)setTimeout(()=>my==screenId&&showWord(Q.l,c.left+c.width/2,c.top+c.height*.42,t),650);
+    if(Q.miss<3){await sometimes(snd(),CHARS[S.ch]?S.ch:'pig');if(my!=screenId)return}
     await say(w?`${Q.l}! ${Q.l}에는 ${has(Q.l,Q.w)} 있어! 딩동댕!`:`${speak(Q.l)} 딩동댕!${wd?` ${wd[0]}!`:''}`);$('#word').classList.remove('on');if(my!=screenId)return;await wait(250);if(my!=screenId)return;
     if(w){if(S.wb.length>=10){const n=S.wb.filter(x=>x).length;S.wb=[];save();if(n==10){await toChest(my,'우와! 열 문제를 모두 한 번에 맞혔어! 어? 저게 뭐지?');return}await say(`열 문제 끝! ${n}개를 한 번에 맞혔어. 열 개를 모두 한 번에 맞히면 보물상자를 줄게! 다시 해 보자!`);if(my!=screenId)return}nextW();return}
     if(Q.miss<3&&S.combo%5==0){const b=rw()*2;earn(b,W/2,H/2);pig.do('happy');hearts(26);SFX.yay();await say(`다섯 번 맞혔다! 보너스 골드 ${b}개!`);if(my!=screenId)return}
